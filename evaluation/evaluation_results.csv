@@ -1,21 +1,21 @@
-feedback_id,human_relevant,baseline_relevant,groq_relevant,human_theme,baseline_primary_theme,groq_theme,human_country,baseline_country,groq_country,groq_quote_exact,label_rationale
-GP0273,true,true,true,trust_accuracy,trust_accuracy,balance_clarity,Unknown,Unknown,Unknown,True,Also highlights ambiguous wording ('balance' vs 'remaining balance').
-GP0208,true,true,true,settlement_responsibility,trust_accuracy,balance_clarity,Unknown,Unknown,Unknown,True,Classic Simplify Debts mental-model mismatch (could also be a real bug — cannot confirm from text alone).
-AS0082,true,true,true,trust_accuracy,trust_accuracy,trust_accuracy,India,India,Unknown,True,Explicit INR signal ('rs'). Direct trust blocker before paying.
-AS0246,true,true,true,balance_clarity,trust_accuracy,trust_accuracy,Unknown,Unknown,Unknown,False,Illustrates dashboard metric wording causing false distrust.
-GP0222,true,true,true,balance_clarity,balance_clarity,balance_clarity,India,India,Unknown,True,Explicit India signal ('gpay').
-AS0088,true,true,true,coordination,settlement_responsibility,payment_friction,India,India,Unknown,True,Key correction vs rule baseline (which wrongly flagged settlement_responsibility).
-GP0005,true,true,true,payment_recording,payment_recording,payment_recording,Unknown,Unknown,Unknown,True,"Clear recording UX gap, distinct from inability to pay."
-GP0224,true,true,true,payment_recording,payment_recording,payment_recording,Unknown,Unknown,Unknown,True,Directly affects whether offline UPI/cash settlements get logged as closed.
-HN0061,true,true,true,payment_recording,trust_accuracy,payment_recording,Global/other,Global/other,Unknown,True,Global comparison note directly paralleling bundled Indian UPI transfers.
-AS0163,true,true,true,balance_clarity,coordination,payment_recording,Unknown,Unknown,Unknown,False,May make users hesitant to hit 'settle' before double-checking history.
-AS0342,true,true,true,trust_accuracy,settlement_responsibility,coordination,Unknown,Unknown,Unknown,True,Duplicate entries corrupt balances and delay settlement agreement.
-AS0242,true,true,true,settlement_responsibility,settlement_responsibility,settlement_responsibility,Unknown,Unknown,Unknown,True,Shows social structure inside groups affects who settles with whom.
-AS0457,true,true,true,coordination,coordination,coordination,Unknown,Unknown,Unknown,True,Core social friction — NOTE: automated debtor reminders are prohibited under our project constraints!
-HN0113,true,true,true,expense_splitting,coordination,settlement_responsibility,Global/other,Global/other,Unknown,True,Reveals asymmetry in payer role even without bad intent.
-GP0067,true,true,true,expense_splitting,expense_splitting,expense_splitting,India,Unknown,Unknown,True,Key correction: Hinglish 'bhai saab' missed by earlier India regex.
-GP0047,false,true,true,paywall_limits,coordination,usability,Unknown,Unknown,Unknown,True,Rule-baseline FALSE POSITIVE: wrongly tagged 'coordination' due to keyword 'delay'.
-GP0060,false,true,true,paywall_limits,coordination,usability,Unknown,Unknown,Unknown,False,Rule-baseline FALSE POSITIVE: wrongly tagged 'coordination' due to keyword 'month'.
-GP0064,true,true,true,trust_accuracy,coordination,trust_accuracy,Unknown,Unknown,Unknown,True,Rule-baseline FALSE POSITIVE: wrongly tagged 'coordination' due to '1 month'.
-AS0075,false,false,true,payment_friction,payment_friction,payment_friction,India,India,Unknown,True,Explicitly demonstrates Prompt A Rule #6 (feature request ≠ root cause).
-AS0402,true,false,true,usability,other,expense_splitting,India,India,India,True,Silent-settlement / positive counter-evidence.
+feedback_id,human_relevant,baseline_relevant,v1_relevant,v2_relevant,human_theme,baseline_theme,v1_theme,v2_theme,human_country,baseline_country,v1_country,v2_country,v2_geo_evidence,v2_quote_exact,v2_confidence,label_rationale
+GP0273,true,true,true,true,trust_accuracy,trust_accuracy,balance_clarity,balance_clarity,Unknown,Unknown,Unknown,Unknown,none,True,0.94,Also highlights ambiguous wording ('balance' vs 'remaining balance').
+GP0208,true,true,true,true,settlement_responsibility,trust_accuracy,balance_clarity,settlement_responsibility,Unknown,Unknown,Unknown,Unknown,none,True,0.96,Classic Simplify Debts mental-model mismatch (could also be a real bug — cannot confirm from text alone).
+AS0082,true,true,true,true,trust_accuracy,trust_accuracy,trust_accuracy,trust_accuracy,India,India,Unknown,Unknown,none,True,0.96,Explicit INR signal ('rs'). Direct trust blocker before paying.
+AS0246,true,true,true,true,balance_clarity,trust_accuracy,trust_accuracy,trust_accuracy,Unknown,Unknown,Unknown,Unknown,none,True,0.95,Illustrates dashboard metric wording causing false distrust.
+GP0222,true,true,true,true,balance_clarity,balance_clarity,balance_clarity,trust_accuracy,India,India,Unknown,Unknown,none,True,0.95,Explicit India signal ('gpay').
+AS0088,true,true,true,true,coordination,settlement_responsibility,payment_friction,payment_friction,India,India,Unknown,India,phone pe,True,0.96,Key correction vs rule baseline (which wrongly flagged settlement_responsibility).
+GP0005,true,true,true,false,payment_recording,payment_recording,payment_recording,payment_recording,Unknown,Unknown,Unknown,Unknown,none,True,0.95,"Clear recording UX gap, distinct from inability to pay."
+GP0224,true,true,true,true,payment_recording,payment_recording,payment_recording,payment_recording,Unknown,Unknown,Unknown,Unknown,none,True,0.96,Directly affects whether offline UPI/cash settlements get logged as closed.
+HN0061,true,true,true,true,payment_recording,trust_accuracy,payment_recording,payment_recording,Global/other,Global/other,Unknown,Global/other,Venmo,True,0.95,Global comparison note directly paralleling bundled Indian UPI transfers.
+AS0163,true,true,true,true,balance_clarity,coordination,payment_recording,balance_clarity,Unknown,Unknown,Unknown,Unknown,none,True,0.97,May make users hesitant to hit 'settle' before double-checking history.
+AS0342,true,true,true,true,trust_accuracy,settlement_responsibility,coordination,usability,Unknown,Unknown,Unknown,Unknown,none,True,0.94,Duplicate entries corrupt balances and delay settlement agreement.
+AS0242,true,true,true,true,settlement_responsibility,settlement_responsibility,settlement_responsibility,settlement_responsibility,Unknown,Unknown,Unknown,Unknown,none,True,0.92,Shows social structure inside groups affects who settles with whom.
+AS0457,true,true,true,true,coordination,coordination,coordination,coordination,Unknown,Unknown,Unknown,Unknown,none,True,0.97,Core social friction — NOTE: automated debtor reminders are prohibited under our project constraints!
+HN0113,true,true,true,true,expense_splitting,coordination,settlement_responsibility,balance_clarity,Global/other,Global/other,Unknown,Unknown,none,True,0.93,Reveals asymmetry in payer role even without bad intent.
+GP0067,true,true,true,true,expense_splitting,expense_splitting,expense_splitting,expense_splitting,India,Unknown,Unknown,Unknown,none,False,0.93,Key correction: Hinglish 'bhai saab' missed by earlier India regex.
+GP0047,false,true,true,false,paywall_limits,coordination,usability,paywall_limits,Unknown,Unknown,Unknown,Unknown,none,True,0.95,Rule-baseline FALSE POSITIVE: wrongly tagged 'coordination' due to keyword 'delay'.
+GP0060,false,true,true,false,paywall_limits,coordination,usability,paywall_limits,Unknown,Unknown,Unknown,Unknown,none,True,0.97,Rule-baseline FALSE POSITIVE: wrongly tagged 'coordination' due to keyword 'month'.
+GP0064,true,true,true,true,trust_accuracy,coordination,trust_accuracy,trust_accuracy,Unknown,Unknown,Unknown,Unknown,none,True,0.95,Rule-baseline FALSE POSITIVE: wrongly tagged 'coordination' due to '1 month'.
+AS0075,false,false,true,false,payment_friction,payment_friction,payment_friction,payment_friction,India,India,Unknown,India,UPI,True,0.95,Explicitly demonstrates Prompt A Rule #6 (feature request ≠ root cause).
+AS0402,true,false,true,true,usability,other,expense_splitting,usability,India,India,India,India,Goa,True,0.98,Silent-settlement / positive counter-evidence.

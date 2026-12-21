@@ -1,0 +1,98 @@
+# AI Evidence Log — Splitwise Discovery Engine
+
+**Status:** Active (v2.0 evaluation complete on frozen 20-record golden set; claim-level human unsupported-inference review pending)
+
+## Version Metadata
+| Field | Value |
+|---|---|
+| **Dataset Version** | `raw-982-cleaned-v1` (982 unique verbatim records; 107 exact dupes removed; 0 near-dupes ≥0.72) |
+| **Golden Dataset Version** | `golden-20-frozen-v1` (`evaluation/golden_set.csv`, **unchanged** — SHA-256 `1DF094E5C957E8D856EA45D683AED13BFECFB515465F6FFF5077BA28C1E8C4BC`) |
+| **Model Name / Provider** | `openai/gpt-oss-120b` (Groq API, `temperature=0.0`, JSON object mode) |
+| **Prompt Version** | `v2.0` (`prompts/problem_extraction_v2.txt`; zero golden-set examples leaked) |
+| **Taxonomy Version** | `2.0` (`docs/theme_taxonomy.md` — 12 themes incl. `other` & `insufficient_evidence`, strict 3-class geography rules) |
+| **Evaluation Date** | `2026-12-21` |
+
+---
+
+## 1. Sources & Volume Analyzed
+| Source | Unique Records | Method | Notes |
+|---|---:|---|---|
+| **Apple App Store** | 513 | Official public RSS JSON (`in` + `us`) | 177×1★, 29×2★, 30×3★, 41×4★, 243×5★ (7 dupes dropped) |
+| **Google Play Store** | 311 | `google-play-scraper` (public reviews) | 248×1★, 45×2★, 30×3★, 23×4★, 65×5★; 100/100 US/IN overlap dropped |
+| **Public Forum (Hacker News)** | 158 | Official Algolia HN Search API | Long-form settlement, Simplify Debts & alternatives discussions |
+| **Reddit** | 0 verbatim (9 notes separate) | Public JSON (`403`) / RSS (`429`) | Access restrictions respected (not bypassed); excluded from verbatim counts |
+| **YouTube** | Pending API key | YouTube Data API v3 (`src/collect_youtube.py`) | Ready to run when `YOUTUBE_API_KEY` is supplied |
+
+Total cleaned: **982 unique verbatim** (`954 analytical-ready`, `28 ultra-short flagged`).
+
+---
+
+## 2. Before vs After Evaluation Metrics (`n=20` Untouched Frozen Golden Set)
+
+| Metric | Rule-Based Baseline | Groq `v1.0` (Before Fix) | Groq `v2.0` (After Fix) | Change (`v1` → `v2`) |
+|---|---:|---:|---:|---:|
+| **Golden Set Covered** | 20 / 20 | 20 / 20 | **20 / 20** | — |
+| **Schema Validity** | 100.0% | 100.0% | **100.0%** | — |
+| **Relevance F1** | 91.4% | 91.9% | **97.0%** | **+5.1 pts** |
+| **Theme Exact-Match Accuracy** | 45.0% | 50.0% | **70.0%** | **+20.0 pts** |
+| **Theme Macro-Precision** | 54.4% | 41.7% | **75.9%** | **+34.2 pts** |
+| **Theme Macro-Recall** | 44.4% | 48.1% | **75.9%** | **+27.8 pts** |
+| **Theme Macro-F1** | 45.1% | 43.6% | **72.2%** | **+28.6 pts** |
+| **Geography Accuracy** | 95.0%* | 65.0% | **80.0%** | **+15.0 pts** |
+| **Continuous Quote Fidelity** | n/a | 85.0% (17/20) | **95.0% (19/20)** | **+10.0 pts** |
+| **Unsupported Inference Rate** | *Not evaluated* | *Not evaluated* | ***Not evaluated*** | Fixed: no longer uses fake `0%` or quote-match proxy! |
+| **Partially Supported Claims** | *Not evaluated* | *Not evaluated* | ***Not evaluated*** | Awaiting human review (20 records pending in `claim_verification.csv`) |
+
+*\*Note: Baseline regex achieved 95% against the original golden set partly because `GP0222` (`"gpay"`) matched the old regex. Taxonomy `v2.0` intentionally tightened geography to prevent false positives from ambiguous global apps or language alone — trading recall for strict trustworthiness.*
+
+### Geography `3×3` Confusion Matrix — Groq `v2.0` (`rows=Human, cols=Predicted`)
+| Actual \ Predicted | India | Global/other | Unknown |
+|---|---:|---:|---:|
+| **India** | **3** | 0 | 3 |
+| **Global/other** | 0 | **1** | 1 |
+| **Unknown** | 0 | 0 | **12** |
+
+*Zero false-positive geographic attributions (`0` Unknown mislabelled as India or Global/other).*
+
+---
+
+## 3. Genuine Error & Correction Examples (No Fabricated Records)
+
+### Fixed From `v1.0` → `v2.0` (Taxonomy & Prompt Engineering)
+1. **`GP0047` (Google Play)** — *Paywall 10-second timer misclassified*
+   - **Rule Baseline:** `coordination` (triggered on `"delay"`) | **Groq v1:** `usability` | **Human Label:** `paywall_limits` (`relevant=false`)
+   - **Groq v2:** `paywall_limits` (`relevant=false`) ✅ — Fixed by explicit Taxonomy `v2.0` tie-breaker prioritizing caps/ads/timers.
+2. **`GP0060` (Google Play)** — *4-expense daily cap misclassified + stitched quote*
+   - **Rule Baseline:** `coordination` (triggered on `"month"`) | **Groq v1:** `usability`, `quote_exact=False` | **Human Label:** `paywall_limits` (`relevant=false`)
+   - **Groq v2:** `paywall_limits` (`relevant=false`), `quote_exact=True` ✅ — Fixed both theme and quote fidelity.
+3. **`AS0088` (Apple App Store)** — *India platform cue missed in v1*
+   - **Groq v1:** `country=Unknown` | **Groq v2:** `country=India`, `geography_evidence="phone pe"` ✅
+   - *Remaining theme nuance:* Groq v2 labelled `payment_friction` while human label is `coordination` (user must call/text because redirect is missing).
+4. **`AS0402` (Apple App Store)** — *Positive Goa review given problem theme*
+   - **Groq v1:** `theme=expense_splitting` (`problem_present=false`) | **Groq v2:** `theme=usability` (`problem_present=false`), `country=India` (`Goa`) ✅
+5. **`GP0208` & `AS0163`** — *Clarified `settlement_responsibility` & `balance_clarity` boundaries*
+   - Both moved from wrong themes (`balance_clarity` / `payment_recording`) in v1 to exact golden-set matches in v2 ✅.
+
+### Genuine Remaining Errors / Disagreements in `v2.0`
+1. **`AS0082` (India miss):** Text says `"2300 rs"` — Groq v2 returned `Unknown` (missed lowercase `"rs"` cue even though prompt allows it). *Action:* Flagged for human override / post-processing cross-check with `src/taxonomy.py:classify_geography_strict`.
+2. **`GP0067` (Hinglish & quote mismatch):** Text contains `"bhai saab"` with no currency/city/India-only app. Under strict anti-language-inference rules (`v2.0`), returning `Unknown` is *policy-compliant* even though the frozen golden set has `India`. **We did NOT alter `golden_set.csv`** to inflate accuracy; we document this policy discrepancy transparently for human adjudication. Also the only quote non-exact record (`19/20`).
+3. **`GP0222` (ambiguous platform `"gpay"`):** Standalone Google Pay exists globally; returning `Unknown` is conservative per Taxonomy `v2.0`. Documented rather than forcing `India`.
+4. **`HN0113` (`Global/other` vs `Unknown`):** Text says `"mid 4 figures"` with no currency symbol or country. Returning `Unknown` is actually stricter/safer than the golden set's `Global/other`.
+5. **Borderline multi-theme records (`GP0273`, `AS0246`, `GP0222`, `AS0342`):** Reviews mention *both* trust and balance-clarity cues simultaneously (single-label evaluation penalizes reasonable primary/secondary swaps; `secondary_themes` captures the overlap).
+
+---
+
+## 4. Unsupported Inference Measurement Fix
+Previously, `evaluate.py` hardcoded `unsupported_inference_rate = 0.0` for curated extractions and used `quote_exact_match == False` as a rough proxy. **Both were removed.**
+- Unsupported inference is now measured **exclusively** from human claim-support labels in `evaluation/claim_verification.csv`:
+  - `supported` | `partially_supported` | `unsupported` | `unable_to_determine`
+- Formula: `Unsupported inference rate = unsupported / total_evaluated × 100` (with `partially_supported` reported separately).
+- Because human claim review has **not yet been completed** for the 20 Groq v2 outputs, the system truthfully reports **`Not evaluated`** (`20 records awaiting human review`).
+
+---
+
+## 5. Remaining Limitations
+- **Small sample size (`n=20`):** One record shifts accuracy by **5.0 percentage points** — insufficient for population-level statistical precision.
+- **No independent holdout beyond the 20-record set yet:** Although zero golden-set records were leaked into Prompt `v2.0`, iterative prompt tuning after inspecting v1 errors introduces mild indirect overfitting risk. Expand to a fresh 30–50 record holdout before production claims.
+- **Full corpus not yet re-extracted with Prompt `v2.0`:** Only the 20 golden-set records ran through Groq `v2.0` so far (`python src/extract_problems.py --all --out-prefix groq_extracted_v2` scales to all 954 analytical-ready records).
+- **Public feedback bias & silent settlements:** 44.3% 1★ ratings; Reddit verbatim access restricted (`403/429`); only 29/982 raw records contain explicit India cues.

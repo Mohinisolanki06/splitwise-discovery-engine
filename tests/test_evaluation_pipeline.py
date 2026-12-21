@@ -1,0 +1,179 @@
+"""Automated unit tests for theme taxonomy, geography rules, unsupported inference, quote fidelity & evaluation."""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+SRC = Path(__file__).resolve().parent.parent / "src"
+sys.path.insert(0, str(SRC))
+
+from evaluate import binary_metrics, evaluate_predictions, multiclass_theme_metrics
+from taxonomy import (
+    ALLOWED_GEOGRAPHIES,
+    check_quote_fidelity,
+    classify_geography_strict,
+    compute_confusion_matrix,
+    compute_unsupported_inference_metrics,
+    normalize_theme,
+)
+
+
+class TestGeographyClassification(unittest.TestCase):
+    def test_explicit_india_signals(self):
+        label, ev = classify_geography_strict("It says 2700 but I calculate 2300 rs")
+        self.assertEqual(label, "India")
+        self.assertIn("rs", ev.lower())
+
+        label2, _ = classify_geography_strict("Why no PhonePe or UPI payment option?")
+        self.assertEqual(label2, "India")
+
+        label3, _ = classify_geography_strict("Used this on our Goa trip with friends.")
+        self.assertEqual(label3, "India")
+
+        label4, _ = classify_geography_strict("Paid ₹999 annual subscription.")
+        self.assertEqual(label4, "India")
+
+    def test_explicit_global_signals(self):
+        label, _ = classify_geography_strict("Got a $250 Venmo payment from my roommate.")
+        self.assertEqual(label, "Global/other")
+
+        label2, _ = classify_geography_strict("Travelling to Frankfurt with EUR charges.")
+        self.assertEqual(label2, "Global/other")
+
+    def test_never_infer_from_name_or_language_alone(self):
+        # Person's name alone
+        label_name, _ = classify_geography_strict("Abhinav: moving to another split app due to fee")
+        self.assertEqual(label_name, "Unknown")
+
+        # Hindi / Hinglish slang alone (no India currency/city/exclusive app)
+        label_lang, _ = classify_geography_strict("bhai saab, make it simple, divide by number of people")
+        self.assertEqual(label_lang, "Unknown")
+
+        # English alone
+        label_en, _ = classify_geography_strict("Great app for splitting dinner bills with roommates!")
+        self.assertEqual(label_en, "Unknown")
+
+    def test_ambiguous_multi_country_platforms_stay_unknown(self):
+        label_gpay, ev = classify_geography_strict("Better to use the split feature in GPay.")
+        self.assertEqual(label_gpay, "Unknown")
+        self.assertIn("ambiguous", ev)
+
+        label_pp, _ = classify_geography_strict("I settle via PayPal after trips.")
+        self.assertEqual(label_pp, "Unknown")
+
+    def test_conflicting_signals_stay_unknown(self):
+        label, ev = classify_geography_strict("Converted ₹1000 to $12 USD while travelling.")
+        self.assertEqual(label, "Unknown")
+        self.assertIn("conflicting", ev)
+
+    def test_empty_or_whitespace_is_unknown(self):
+        self.assertEqual(classify_geography_strict("")[0], "Unknown")
+        self.assertEqual(classify_geography_strict("   ")[0], "Unknown")
+
+
+class TestThemeTaxonomyAndQuotes(unittest.TestCase):
+    def test_normalize_theme_handles_empty_and_unknown(self):
+        self.assertEqual(normalize_theme(""), "insufficient_evidence")
+        self.assertEqual(normalize_theme(None), "insufficient_evidence")
+        self.assertEqual(normalize_theme("paywall-limits"), "paywall_limits")
+        self.assertEqual(normalize_theme("Balance Clarity"), "balance_clarity")
+        self.assertEqual(normalize_theme("totally_invented_label"), "other")
+
+    def test_quote_fidelity_rejects_ellipsis_stitching(self):
+        src = "First sentence here. Middle sentence omitted by model. Final sentence here."
+        self.assertTrue(check_quote_fidelity("Middle sentence omitted by model.", src))
+        self.assertFalse(check_quote_fidelity("First sentence here. ... Final sentence here.", src))
+        self.assertFalse(check_quote_fidelity("Paraphrased sentence not in source", src))
+        self.assertFalse(check_quote_fidelity("", src))
+
+
+class TestUnsupportedInferenceCalculation(unittest.TestCase):
+    def test_no_human_reviews_returns_not_evaluated_not_zero(self):
+        res = compute_unsupported_inference_metrics([])
+        self.assertEqual(res["status"], "Not evaluated")
+        self.assertIsNone(res["unsupported_inference_rate"])
+        self.assertIsNone(res["partially_supported_rate"])
+        self.assertEqual(res["total_evaluated"], 0)
+
+    def test_blank_or_invalid_labels_ignored(self):
+        rows = [{"support_label": ""}, {"support_label": "  "}, {"support_label": "invalid"}]
+        res = compute_unsupported_inference_metrics(rows)
+        self.assertEqual(res["status"], "Not evaluated")
+
+    def test_formula_and_partial_separate(self):
+        rows = [
+            {"support_label": "supported"},
+            {"support_label": "supported"},
+            {"support_label": "partially_supported"},
+            {"support_label": "unsupported"},
+            {"support_label": "unable_to_determine"},
+        ]
+        res = compute_unsupported_inference_metrics(rows)
+        self.assertEqual(res["status"], "Evaluated")
+        self.assertEqual(res["total_evaluated"], 5)
+        self.assertEqual(res["unsupported"], 1)
+        self.assertEqual(res["partially_supported"], 1)
+        self.assertEqual(res["unable_to_determine"], 1)
+        self.assertAlmostEqual(res["unsupported_inference_rate"], 0.2, places=4)
+        self.assertAlmostEqual(res["partially_supported_rate"], 0.2, places=4)
+
+
+class TestEvaluationMetricsAndPendingState(unittest.TestCase):
+    def test_empty_dataset_and_missing_predictions(self):
+        self.assertIsNone(binary_metrics([], [])["f1"])
+        self.assertIsNone(multiclass_theme_metrics([], [])["macro_f1"])
+        ev = evaluate_predictions(
+            [{"feedback_id": "X1", "human_relevant": "true", "human_theme": "usability", "human_country": "Unknown"}],
+            {},
+            label="Pending run",
+            model_name="none",
+            prompt_version="v2.0",
+        )
+        self.assertEqual(ev["status"], "Not evaluated")
+        self.assertEqual(ev["golden_covered"], 0)
+
+    def test_macro_precision_recall_f1_exact(self):
+        y_true = ["a", "a", "b", "b"]
+        y_pred = ["a", "b", "b", "b"]
+        # class a: TP=1 FP=0 FN=1 -> P=1.0 R=0.5 F1=0.6667
+        # class b: TP=2 FP=1 FN=0 -> P=0.6667 R=1.0 F1=0.8
+        m = multiclass_theme_metrics(y_true, y_pred)
+        self.assertAlmostEqual(m["exact_match_accuracy"], 0.75, places=4)
+        self.assertAlmostEqual(m["macro_precision"], (1.0 + 2 / 3) / 2, places=4)
+        self.assertAlmostEqual(m["macro_recall"], (0.5 + 1.0) / 2, places=4)
+        self.assertAlmostEqual(m["macro_f1"], (2 / 3 + 0.8) / 2, places=4)
+
+    def test_geography_confusion_matrix_dense(self):
+        cm = compute_confusion_matrix(
+            ["India", "Unknown", "Global/other"],
+            ["Unknown", "Unknown", "Global/other"],
+            ALLOWED_GEOGRAPHIES,
+        )
+        self.assertEqual(cm["India"]["Unknown"], 1)
+        self.assertEqual(cm["India"]["India"], 0)
+        self.assertEqual(cm["Unknown"]["Unknown"], 1)
+        self.assertEqual(cm["Global/other"]["Global/other"], 1)
+        self.assertEqual(set(cm.keys()), set(ALLOWED_GEOGRAPHIES))
+
+    def test_pending_claim_review_shows_not_evaluated(self):
+        gold = [
+            {"feedback_id": "T1", "human_relevant": "true", "human_theme": "paywall_limits", "human_country": "Unknown"}
+        ]
+        preds = {
+            "T1": {"relevant": "true", "theme": "paywall_limits", "country": "Unknown", "quote_exact_match": "True"}
+        }
+        ev = evaluate_predictions(
+            gold, preds,
+            label="Test",
+            model_name="test-model",
+            prompt_version="v2.0",
+            claim_reviews=[],
+        )
+        self.assertEqual(ev["unsupported_inference"]["status"], "Not evaluated")
+        self.assertIsNone(ev["unsupported_inference"]["unsupported_inference_rate"])
+
+
+if __name__ == "__main__":
+    unittest.main()

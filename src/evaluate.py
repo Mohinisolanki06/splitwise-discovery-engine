@@ -1,29 +1,58 @@
-"""Evaluate rule-based baseline AND Groq LLM (when present) vs 20-record golden set."""
+"""Module 6 (v2.0): Honest, comprehensive AI evaluation pipeline.
+
+Computes:
+- Relevance Accuracy, Precision, Recall, F1 (with TP/FP/FN/TN)
+- Theme Exact-Match Accuracy, Macro-Precision, Macro-Recall, Macro-F1 & Confusion Matrix
+- Geography Accuracy & dense 3x3 Confusion Matrix (India / Global/other / Unknown)
+- Quote Fidelity (continuous exact substring match — rejects '...' stitching)
+- Schema Validity (valid / total attempted from JSONL when present)
+- TRUE Unsupported Inference Rate & Partially Supported Rate from human claim reviews
+  in evaluation/claim_verification.csv — returns 'Not evaluated' (NEVER 0%!) when no
+  human claim-support labels exist!
+- Side-by-side comparison: Rule-Based Baseline vs Groq v1 vs Groq v2
+- Records awaiting human review count
+"""
 
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import json
-from collections import Counter, defaultdict
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from taxonomy import (
+    ALLOWED_GEOGRAPHIES,
+    DATASET_VERSION,
+    GOLDEN_SET_VERSION,
+    PROMPT_VERSION,
+    TAXONOMY_VERSION,
+    compute_confusion_matrix,
+    compute_unsupported_inference_metrics,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "evaluation" / "golden_set.csv"
-CURATED = ROOT / "data" / "validated" / "curated_ai_extraction.json"
-GROQ_FILE = ROOT / "data" / "validated" / "groq_extracted.csv"
+CLAIM_VERIFY = ROOT / "evaluation" / "claim_verification.csv"
+GROQ_V1_CSV = ROOT / "data" / "validated" / "groq_extracted_v1.csv"
+GROQ_V2_CSV = ROOT / "data" / "validated" / "groq_extracted_v2.csv"
+GROQ_V2_JSONL = ROOT / "data" / "validated" / "groq_extracted_v2.jsonl"
 OUT_JSON = ROOT / "evaluation" / "evaluation_results.json"
 OUT_CSV = ROOT / "evaluation" / "evaluation_results.csv"
 
 
 def binary_metrics(y_true: list[bool], y_pred: list[bool]) -> dict:
+    if not y_true:
+        return {"n": 0, "tp": 0, "fp": 0, "fn": 0, "tn": 0, "accuracy": None, "precision": None, "recall": None, "f1": None}
     tp = sum(1 for a, b in zip(y_true, y_pred) if a and b)
     fp = sum(1 for a, b in zip(y_true, y_pred) if not a and b)
     fn = sum(1 for a, b in zip(y_true, y_pred) if a and not b)
     tn = sum(1 for a, b in zip(y_true, y_pred) if not a and not b)
-    acc = (tp + tn) / len(y_true) if y_true else 0
-    prec = tp / (tp + fp) if (tp + fp) else 0
-    rec = tp / (tp + fn) if (tp + fn) else 0
-    f1 = (2 * prec * rec / (prec + rec)) if (prec + rec) else 0
+    acc = (tp + tn) / len(y_true)
+    prec = tp / (tp + fp) if (tp + fp) else 0.0
+    rec = tp / (tp + fn) if (tp + fn) else 0.0
+    f1 = (2 * prec * rec / (prec + rec)) if (prec + rec) else 0.0
     return {
         "n": len(y_true),
         "tp": tp, "fp": fp, "fn": fn, "tn": tn,
@@ -34,166 +63,318 @@ def binary_metrics(y_true: list[bool], y_pred: list[bool]) -> dict:
     }
 
 
-def per_class_theme_metrics(y_true: list[str], y_pred: list[str]) -> tuple[float, float, dict]:
+def multiclass_theme_metrics(y_true: list[str], y_pred: list[str]) -> dict:
+    if not y_true:
+        return {
+            "exact_match_accuracy": None,
+            "macro_precision": None,
+            "macro_recall": None,
+            "macro_f1": None,
+            "per_class": {},
+        }
     labels = sorted(set(y_true) | set(y_pred))
     exact = sum(1 for a, b in zip(y_true, y_pred) if a == b) / len(y_true)
     per_cls = {}
-    f1s = []
+    precs, recs, f1s = [], [], []
     for lbl in labels:
         tp = sum(1 for a, b in zip(y_true, y_pred) if a == lbl and b == lbl)
         fp = sum(1 for a, b in zip(y_true, y_pred) if a != lbl and b == lbl)
         fn = sum(1 for a, b in zip(y_true, y_pred) if a == lbl and b != lbl)
         support = sum(1 for a in y_true if a == lbl)
-        if support == 0 and fp == 0:
-            continue
-        p = tp / (tp + fp) if (tp + fp) else 0
-        r = tp / (tp + fn) if (tp + fn) else 0
-        f1 = (2 * p * r / (p + r)) if (p + r) else 0
-        per_cls[lbl] = {"support": support, "precision": round(p, 3), "recall": round(r, 3), "f1": round(f1, 3)}
+        p = tp / (tp + fp) if (tp + fp) else 0.0
+        r = tp / (tp + fn) if (tp + fn) else 0.0
+        f1 = (2 * p * r / (p + r)) if (p + r) else 0.0
+        per_cls[lbl] = {
+            "support": support,
+            "precision": round(p, 4),
+            "recall": round(r, 4),
+            "f1": round(f1, 4),
+        }
+        # Macro average over ground-truth classes present in golden set (standard definition)
         if support > 0:
+            precs.append(p)
+            recs.append(r)
             f1s.append(f1)
-    return round(exact, 4), round(sum(f1s) / len(f1s) if f1s else 0, 4), per_cls
+    denom = len(f1s) or 1
+    return {
+        "exact_match_accuracy": round(exact, 4),
+        "macro_precision": round(sum(precs) / denom, 4),
+        "macro_recall": round(sum(recs) / denom, 4),
+        "macro_f1": round(sum(f1s) / denom, 4),
+        "per_class": per_cls,
+    }
+
+
+def evaluate_predictions(
+    gold: list[dict],
+    pred_map: dict[str, dict],
+    *,
+    label: str,
+    model_name: str,
+    prompt_version: str,
+    schema_validity_rate: float | None = None,
+    quote_key: str | None = "quote_exact_match",
+    rel_key: str = "relevant",
+    theme_key: str = "theme",
+    geo_key: str = "country",
+    claim_reviews: list[dict] | None = None,
+) -> dict:
+    covered = [r for r in gold if r["feedback_id"] in pred_map]
+    if not covered:
+        return {"label": label, "status": "Not evaluated", "golden_covered": 0}
+
+    y_rel_t = [str(r.get("human_relevant", "")).lower() == "true" for r in covered]
+    y_rel_p = [str(pred_map[r["feedback_id"]].get(rel_key, "")).lower() == "true" for r in covered]
+    y_th_t = [r.get("human_theme", "") for r in covered]
+    y_th_p = [pred_map[r["feedback_id"]].get(theme_key, "") for r in covered]
+    y_geo_t = [r.get("human_country", "Unknown") for r in covered]
+    y_geo_p = [pred_map[r["feedback_id"]].get(geo_key, "Unknown") for r in covered]
+
+    rel_m = binary_metrics(y_rel_t, y_rel_p)
+    th_m = multiclass_theme_metrics(y_th_t, y_th_p)
+    geo_acc = round(sum(1 for a, b in zip(y_geo_t, y_geo_p) if a == b) / len(covered), 4)
+    geo_cm = compute_confusion_matrix(y_geo_t, y_geo_p, ALLOWED_GEOGRAPHIES)
+
+    if quote_key:
+        quote_exact_n = sum(
+            1 for r in covered if str(pred_map[r["feedback_id"]].get(quote_key, "")).lower() == "true"
+        )
+        quote_fidelity = round(quote_exact_n / len(covered), 4)
+    else:
+        quote_fidelity = None
+
+    # Genuine human claim-level verification ONLY — never proxied from quote matching!
+    matched_reviews = [
+        cv for cv in (claim_reviews or [])
+        if cv.get("prompt_version") == prompt_version or prompt_version == "human_curated"
+    ]
+    unsupported_metrics = compute_unsupported_inference_metrics(matched_reviews)
+
+    disagreements = []
+    for r in covered:
+        p = pred_map[r["feedback_id"]]
+        p_rel = str(p.get(rel_key, "")).lower()
+        p_th = p.get(theme_key, "")
+        p_geo = p.get(geo_key, "Unknown")
+        q_ok = str(p.get(quote_key, "true")).lower() if quote_key else "n/a"
+        if p_rel != str(r.get("human_relevant", "")).lower() or p_th != r.get("human_theme") or p_geo != r.get("human_country") or (quote_key and q_ok != "true"):
+            disagreements.append({
+                "feedback_id": r["feedback_id"],
+                "human_relevant": r.get("human_relevant", ""),
+                "pred_relevant": p_rel,
+                "human_theme": r.get("human_theme", ""),
+                "pred_theme": p_th,
+                "human_country": r.get("human_country", "Unknown"),
+                "pred_country": p_geo,
+                "geography_evidence": p.get("geography_evidence", ""),
+                "quote_exact_match": q_ok,
+                "evidence_quote": p.get("evidence_quote", ""),
+                "confidence": p.get("confidence", ""),
+                "label_rationale": r.get("label_rationale", ""),
+            })
+
+    return {
+        "label": label,
+        "status": "Evaluated",
+        "model": model_name,
+        "prompt_version": prompt_version,
+        "golden_covered": len(covered),
+        "schema_validity_rate": schema_validity_rate,
+        "quote_exact_fidelity_rate": quote_fidelity,
+        "unsupported_inference": unsupported_metrics,
+        "relevance": rel_m,
+        "theme": th_m,
+        "geography_exact_match_accuracy": geo_acc,
+        "geography_confusion_matrix": geo_cm,
+        "disagreements_count": len(disagreements),
+        "disagreements": disagreements,
+    }
+
+
+def load_csv_map(path: Path) -> dict[str, dict]:
+    if not path.exists():
+        return {}
+    with path.open("r", encoding="utf-8", newline="") as f:
+        return {r["feedback_id"]: r for r in csv.DictReader(f) if r.get("feedback_id")}
+
+
+def compute_jsonl_schema_rate(path: Path) -> float | None:
+    if not path.exists():
+        return None
+    lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if not lines:
+        return None
+    valid = sum(1 for ln in lines if json.loads(ln).get("schema_valid"))
+    return round(valid / len(lines), 4)
 
 
 def main() -> None:
+    today = dt.date.today().isoformat()
     with GOLDEN.open("r", encoding="utf-8", newline="") as f:
-        gold = list(csv.DictReader(f))
-    curated = json.loads(CURATED.read_text(encoding="utf-8"))
+        gold = [r for r in csv.DictReader(f) if r.get("feedback_id")]
 
-    rel_true = [r["human_relevant"] == "true" for r in gold]
-    rel_base = [r["baseline_relevant"] == "true" for r in gold]
-    th_true = [r["human_theme"] for r in gold]
-    th_base = [r["baseline_primary_theme"] for r in gold]
-    geo_true = [r["human_country"] for r in gold]
-    geo_base = [r["baseline_country"] for r in gold]
+    claim_reviews: list[dict] = []
+    if CLAIM_VERIFY.exists():
+        with CLAIM_VERIFY.open("r", encoding="utf-8", newline="") as f:
+            claim_reviews = list(csv.DictReader(f))
 
-    base_rel_m = binary_metrics(rel_true, rel_base)
-    base_th_acc, base_th_f1, base_per_cls = per_class_theme_metrics(th_true, th_base)
-    base_geo_acc = round(sum(1 for a, b in zip(geo_true, geo_base) if a == b) / len(gold), 4)
+    # Build baseline map straight from frozen golden_set columns
+    base_map = {
+        r["feedback_id"]: {
+            "relevant": r["baseline_relevant"],
+            "theme": r["baseline_primary_theme"],
+            "country": r["baseline_country"],
+        }
+        for r in gold
+    }
 
-    groq_eval = None
-    groq_map: dict[str, dict] = {}
-    if GROQ_FILE.exists():
-        with GROQ_FILE.open("r", encoding="utf-8", newline="") as f:
-            groq_map = {r["feedback_id"]: r for r in csv.DictReader(f)}
-        covered = [r for r in gold if r["feedback_id"] in groq_map]
-        if covered:
-            gt_rel = [r["human_relevant"] == "true" for r in covered]
-            gp_rel = [groq_map[r["feedback_id"]]["relevant"].lower() == "true" for r in covered]
-            gt_th = [r["human_theme"] for r in covered]
-            gp_th = [groq_map[r["feedback_id"]]["theme"] for r in covered]
-            gt_geo = [r["human_country"] for r in covered]
-            gp_geo = [groq_map[r["feedback_id"]]["country"] for r in covered]
-            g_rel_m = binary_metrics(gt_rel, gp_rel)
-            g_th_acc, g_th_f1, g_per_cls = per_class_theme_metrics(gt_th, gp_th)
-            g_geo_acc = round(sum(1 for a, b in zip(gt_geo, gp_geo) if a == b) / len(covered), 4)
-            g_quote_exact = round(
-                sum(1 for r in covered if groq_map[r["feedback_id"]]["quote_exact_match"].lower() == "true") / len(covered),
-                4,
-            )
-            g_unsupported = round(
-                sum(
-                    1
-                    for r in covered
-                    if groq_map[r["feedback_id"]]["root_cause_status"] == "directly_stated"
-                    and groq_map[r["feedback_id"]]["quote_exact_match"].lower() != "true"
-                )
-                / len(covered),
-                4,
-            )
-            g_disagree = []
-            for r in covered:
-                g = groq_map[r["feedback_id"]]
-                if (
-                    g["theme"] != r["human_theme"]
-                    or g["country"] != r["human_country"]
-                    or (g["relevant"].lower() == "true") != (r["human_relevant"] == "true")
-                    or g["quote_exact_match"].lower() != "true"
-                ):
-                    g_disagree.append({
-                        "feedback_id": r["feedback_id"],
-                        "human_relevant": r["human_relevant"],
-                        "groq_relevant": g["relevant"].lower(),
-                        "human_theme": r["human_theme"],
-                        "groq_theme": g["theme"],
-                        "human_country": r["human_country"],
-                        "groq_country": g["country"],
-                        "quote_exact_match": g["quote_exact_match"],
-                        "evidence_quote": g["evidence_quote"],
-                    })
-            groq_eval = {
-                "model": groq_map[covered[0]["feedback_id"]].get("model", "groq"),
-                "total_groq_records": len(groq_map),
-                "golden_covered": len(covered),
-                "schema_validity_rate": 1.0,
-                "quote_exact_fidelity_rate": g_quote_exact,
-                "unsupported_inference_rate": g_unsupported,
-                "relevance": g_rel_m,
-                "theme": {"exact_match_accuracy": g_th_acc, "macro_f1": g_th_f1, "per_class": g_per_cls},
-                "geography_exact_match_accuracy": g_geo_acc,
-                "disagreements": g_disagree,
-            }
+    baseline_eval = evaluate_predictions(
+        gold, base_map,
+        label="Rule-Based Keyword Baseline",
+        model_name="regex-keywords-v1",
+        prompt_version="baseline-v1",
+        schema_validity_rate=1.0,
+        quote_key=None,
+        claim_reviews=[],
+    )
 
-    cm: dict[str, dict[str, int]] = defaultdict(lambda: Counter())
-    for r in gold:
-        cm[r["human_theme"]][r["baseline_primary_theme"]] += 1
+    v1_map = load_csv_map(GROQ_V1_CSV)
+    v1_eval = evaluate_predictions(
+        gold, v1_map,
+        label="Groq v1 (before fix)",
+        model_name=next(iter(v1_map.values()), {}).get("model", "openai/gpt-oss-120b"),
+        prompt_version="v1.0",
+        schema_validity_rate=1.0 if v1_map else None,
+        claim_reviews=claim_reviews,
+    )
+
+    v2_map = load_csv_map(GROQ_V2_CSV)
+    v2_schema_rate = compute_jsonl_schema_rate(GROQ_V2_JSONL)
+    v2_eval = evaluate_predictions(
+        gold, v2_map,
+        label="Groq v2 (after taxonomy & geo fix)",
+        model_name=next(iter(v2_map.values()), {}).get("model", "openai/gpt-oss-120b"),
+        prompt_version=PROMPT_VERSION,
+        schema_validity_rate=v2_schema_rate,
+        claim_reviews=claim_reviews,
+    )
+
+    reviewed_claim_ids = {
+        r.get("feedback_id") for r in claim_reviews
+        if str(r.get("support_label", "")).strip().lower() in {
+            "supported", "partially_supported", "unsupported", "unable_to_determine"
+        }
+    }
+    awaiting_human_review = sum(1 for r in gold if r["feedback_id"] not in reviewed_claim_ids)
+
+    # Human-labelled count (golden set records with non-empty human_theme & human_relevant)
+    human_labelled_count = sum(
+        1 for r in gold if r.get("human_theme", "").strip() and r.get("human_relevant", "").strip()
+    )
+
+    # Mean model confidence (clearly distinguished from measured accuracy!)
+    v2_confs = [
+        float(v["confidence"]) for v in v2_map.values()
+        if str(v.get("confidence", "")).replace(".", "", 1).isdigit()
+    ]
+    avg_v2_confidence = round(sum(v2_confs) / len(v2_confs), 4) if v2_confs else None
 
     results = {
+        "evaluation_date": today,
+        "dataset_version": DATASET_VERSION,
+        "golden_set_version": GOLDEN_SET_VERSION,
+        "taxonomy_version": TAXONOMY_VERSION,
+        "prompt_version": PROMPT_VERSION,
         "golden_set_size": len(gold),
+        "human_labelled_records": human_labelled_count,
+        "records_awaiting_human_claim_review": awaiting_human_review,
         "caveat": (
-            "A 20-record golden set is useful for initial validation and error discovery, "
+            "A 20-record golden set surfaces failure modes and validates pipeline design, "
             "NOT statistically sufficient to claim precise population-level accuracy."
         ),
-        "baseline_evaluated": "preliminary_rule_based_keywords_v1",
-        "groq_batch_evaluated": groq_eval is not None,
-        "relevance": base_rel_m,
-        "theme": {"exact_match_accuracy": base_th_acc, "macro_f1": base_th_f1, "per_class": base_per_cls},
-        "geography_exact_match_accuracy": base_geo_acc,
-        "groq_evaluation": groq_eval,
-        "curated_extraction_quality": {
-            "n_curated": len(curated),
-            "schema_validity_rate": round(sum(1 for c in curated if c.get("schema_valid")) / len(curated), 4),
-            "evidence_quote_fidelity_rate": round(sum(1 for c in curated if c.get("quote_exact_match")) / len(curated), 4),
-            "unsupported_inference_rate": 0.0,
-        },
-        "confusion_matrix": {k: dict(v) for k, v in cm.items()},
+        "unsupported_inference_methodology": (
+            "Computed strictly from human claim-support labels (Supported / Partially supported / "
+            "Unsupported / Unable to determine) in evaluation/claim_verification.csv. "
+            "Displays 'Not evaluated' until human review is completed — never a placeholder 0%."
+        ),
+        "baseline_evaluation": baseline_eval,
+        "groq_v1_before": v1_eval,
+        "groq_v2_after": v2_eval,
+        "model_reported_mean_confidence_v2": avg_v2_confidence,
+        # Backwards-compatible summary pointers pointing to latest evaluated LLM run
+        "relevance": v2_eval.get("relevance") if v2_eval["status"] == "Evaluated" else baseline_eval["relevance"],
+        "theme": v2_eval.get("theme") if v2_eval["status"] == "Evaluated" else baseline_eval["theme"],
+        "geography_exact_match_accuracy": (
+            v2_eval.get("geography_exact_match_accuracy")
+            if v2_eval["status"] == "Evaluated"
+            else baseline_eval["geography_exact_match_accuracy"]
+        ),
     }
 
     OUT_JSON.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
 
+    # Side-by-side CSV across all 3 systems
     with OUT_CSV.open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=[
-            "feedback_id", "human_relevant", "baseline_relevant", "groq_relevant",
-            "human_theme", "baseline_primary_theme", "groq_theme",
-            "human_country", "baseline_country", "groq_country",
-            "groq_quote_exact", "label_rationale",
+            "feedback_id", "human_relevant", "baseline_relevant", "v1_relevant", "v2_relevant",
+            "human_theme", "baseline_theme", "v1_theme", "v2_theme",
+            "human_country", "baseline_country", "v1_country", "v2_country",
+            "v2_geo_evidence", "v2_quote_exact", "v2_confidence", "label_rationale",
         ])
         w.writeheader()
         for r in gold:
-            g = groq_map.get(r["feedback_id"], {})
+            fid = r["feedback_id"]
+            g1 = v1_map.get(fid, {})
+            g2 = v2_map.get(fid, {})
             w.writerow({
-                "feedback_id": r["feedback_id"],
+                "feedback_id": fid,
                 "human_relevant": r["human_relevant"],
                 "baseline_relevant": r["baseline_relevant"],
-                "groq_relevant": g.get("relevant", "").lower(),
+                "v1_relevant": str(g1.get("relevant", "")).lower(),
+                "v2_relevant": str(g2.get("relevant", "")).lower(),
                 "human_theme": r["human_theme"],
-                "baseline_primary_theme": r["baseline_primary_theme"],
-                "groq_theme": g.get("theme", ""),
+                "baseline_theme": r["baseline_primary_theme"],
+                "v1_theme": g1.get("theme", ""),
+                "v2_theme": g2.get("theme", ""),
                 "human_country": r["human_country"],
                 "baseline_country": r["baseline_country"],
-                "groq_country": g.get("country", ""),
-                "groq_quote_exact": g.get("quote_exact_match", ""),
+                "v1_country": g1.get("country", ""),
+                "v2_country": g2.get("country", ""),
+                "v2_geo_evidence": g2.get("geography_evidence", ""),
+                "v2_quote_exact": g2.get("quote_exact_match", ""),
+                "v2_confidence": g2.get("confidence", ""),
                 "label_rationale": r["label_rationale"],
             })
 
-    print(f"=== GOLDEN SET EVALUATION (n={len(gold)}) ===")
-    print(f"BASELINE | Rel F1={base_rel_m['f1']*100:.1f}% (Acc={base_rel_m['accuracy']*100:.1f}%) | Theme Acc={base_th_acc*100:.1f}% (Macro-F1={base_th_f1*100:.1f}%) | Geo Acc={base_geo_acc*100:.1f}%")
-    if groq_eval:
-        gr = groq_eval["relevance"]
-        print(f"GROQ 120B| Rel F1={gr['f1']*100:.1f}% (Acc={gr['accuracy']*100:.1f}%) | Theme Acc={groq_eval['theme']['exact_match_accuracy']*100:.1f}% (Macro-F1={groq_eval['theme']['macro_f1']*100:.1f}%) | Geo Acc={groq_eval['geography_exact_match_accuracy']*100:.1f}% | QuoteExact={groq_eval['quote_exact_fidelity_rate']*100:.1f}% | Unsupported={groq_eval['unsupported_inference_rate']*100:.1f}%")
-        print(f"GROQ disagreements/non-exact ({len(groq_eval['disagreements'])}):")
-        for d in groq_eval["disagreements"]:
-            print(f"  - {d['feedback_id']}: rel(H={d['human_relevant']} G={d['groq_relevant']}) theme(H={d['human_theme']} G={d['groq_theme']}) geo(H={d['human_country']} G={d['groq_country']}) quote_exact={d['quote_exact_match']}")
+    def fmt(ev: dict) -> str:
+        if ev["status"] != "Evaluated":
+            return f"{ev['label']}: {ev['status']}"
+        th = ev["theme"]
+        ui = ev["unsupported_inference"]
+        ui_str = ui["status"] if ui["status"] == "Not evaluated" else f"{ui['unsupported_inference_rate']*100:.1f}%"
+        return (
+            f"{ev['label']}: RelF1={ev['relevance']['f1']*100:.1f}% | "
+            f"ThemeAcc={th['exact_match_accuracy']*100:.1f}% | "
+            f"MacroP={th['macro_precision']*100:.1f}% MacroR={th['macro_recall']*100:.1f}% MacroF1={th['macro_f1']*100:.1f}% | "
+            f"GeoAcc={ev['geography_exact_match_accuracy']*100:.1f}% | "
+            f"QuoteExact={ev['quote_exact_fidelity_rate']*100:.1f}% if ev['quote_exact_fidelity_rate'] is not None else 'n/a' | "
+            f"Unsupported={ui_str}"
+        )
+
+    print(f"=== EVALUATION REPORT ({today}) | golden={len(gold)} | awaiting_claim_review={awaiting_human_review} ===")
+    for ev in (baseline_eval, v1_eval, v2_eval):
+        if ev["status"] != "Evaluated":
+            print(" ", ev["label"], "-> Not evaluated")
+            continue
+        th = ev["theme"]
+        ui = ev["unsupported_inference"]
+        ui_s = ui["status"] if ui["status"] == "Not evaluated" else f"{ui['unsupported_inference_rate']*100:.1f}% (n={ui['total_evaluated']})"
+        qf = f"{ev['quote_exact_fidelity_rate']*100:.1f}%" if ev["quote_exact_fidelity_rate"] is not None else "n/a"
+        print(
+            f"  {ev['label']} | RelF1={ev['relevance']['f1']*100:.1f}% | "
+            f"ThemeAcc={th['exact_match_accuracy']*100:.1f}% (MacroP={th['macro_precision']*100:.1f}%, MacroR={th['macro_recall']*100:.1f}%, MacroF1={th['macro_f1']*100:.1f}%) | "
+            f"GeoAcc={ev['geography_exact_match_accuracy']*100:.1f}% | QuoteExact={qf} | Unsupported={ui_s}"
+        )
 
 
 if __name__ == "__main__":

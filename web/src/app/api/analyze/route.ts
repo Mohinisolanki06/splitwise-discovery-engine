@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       },
       body: JSON.stringify({
         model,
-        temperature: 0.1,
+        temperature: 0.0,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: PROMPT_A_CLASSIFICATION },
@@ -49,6 +49,12 @@ export async function POST(req: Request) {
     const json = await resp.json();
     const content = json?.choices?.[0]?.message?.content || "{}";
     const parsed = JSON.parse(content);
+    if (parsed.relevance_label) {
+      parsed.relevant = parsed.relevance_label === "relevant";
+    }
+    if (!parsed.geography_evidence) {
+      parsed.geography_evidence = "none";
+    }
 
     return NextResponse.json({
       mode: "groq_llm",
@@ -56,7 +62,7 @@ export async function POST(req: Request) {
       redacted_text: redacted,
       pii_items_redacted: count,
       structured: parsed,
-      note: "Live structured JSON extraction returned by Groq API using Prompt A.",
+      note: "Live structured JSON extraction returned by Groq API using Prompt v2.0 / Taxonomy v2.0.",
     });
   } catch (err) {
     return NextResponse.json(

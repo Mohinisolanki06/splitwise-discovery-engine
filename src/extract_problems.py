@@ -1,15 +1,12 @@
-"""Module 4: Production Groq LLM structured extraction with Pydantic validation & checkpointing.
+"""Module 4 (v2.0): Production Groq LLM structured extraction with Taxonomy v2.0 & strict validation.
 
-Usage:
-  1. Set GROQ_API_KEY=gsk_... in .env (get a free key at https://console.groq.com)
-  2. Run: python src/extract_problems.py --limit 150
-     or full corpus: python src/extract_problems.py --all
-
-Features:
-- Loads Prompt A from prompts/problem_extraction.txt (H6 deliberately excluded).
-- Validates every LLM JSON response with Pydantic (allowed enums + verbatim quote fidelity check).
-- Checkpoints progress to data/validated/groq_extracted.jsonl so interrupted runs resume cleanly.
-- Never fabricates outputs when GROQ_API_KEY is missing.
+Changes in v2.0:
+- Uses prompts/problem_extraction_v2.txt (explicit inclusion/exclusion rules, ZERO golden-set leakage).
+- Adds `insufficient_evidence` theme and `geography_evidence` field.
+- Enforces `relevant == (relevance_label == 'relevant')` schema consistency.
+- Uses strict continuous-substring quote fidelity check (no '...' stitching).
+- Stamps model, prompt_version, taxonomy_version, and dataset_version on every record.
+- Supports `--out-prefix` to preserve v1 outputs untouched for before/after comparison.
 """
 
 from __future__ import annotations
@@ -24,13 +21,19 @@ from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from taxonomy import (
+    DATASET_VERSION,
+    PROMPT_VERSION,
+    TAXONOMY_VERSION,
+    check_quote_fidelity,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 CLEAN_IN = ROOT / "data" / "cleaned" / "cleaned_feedback.csv"
-PROMPT_FILE = ROOT / "prompts" / "problem_extraction.txt"
-OUT_JSONL = ROOT / "data" / "validated" / "groq_extracted.jsonl"
-OUT_CSV = ROOT / "data" / "validated" / "groq_extracted.csv"
+PROMPT_FILE = ROOT / "prompts" / "problem_extraction_v2.txt"
 
 ThemeLiteral = Literal[
     "settlement_responsibility",
@@ -44,6 +47,7 @@ ThemeLiteral = Literal[
     "financial_availability",
     "paywall_limits",
     "other",
+    "insufficient_evidence",
 ]
 
 StageLiteral = Literal[
@@ -63,7 +67,7 @@ class RootCauseObj(BaseModel):
     status: Literal["directly_stated", "inferred", "unknown"]
 
 
-class ExtractionSchema(BaseModel):
+class ExtractionSchemaV2(BaseModel):
     feedback_id: str
     relevant: bool
     relevance_label: Literal["relevant", "partially_relevant", "irrelevant"]
@@ -82,35 +86,71 @@ class ExtractionSchema(BaseModel):
         "friends", "flatmates", "travel", "couples", "colleagues", "family", "unknown"
     ]
     country: Literal["India", "Global/other", "Unknown"]
+    geography_evidence: str = "none"
     metric_connection: Literal["direct", "potential", "weak", "none"]
     evidence_quote: str
     confidence: float = Field(ge=0.0, le=1.0)
 
+    @model_validator(mode="after")
+    def enforce_consistency(self) -> "ExtractionSchemaV2":
+        expected_rel = self.relevance_label == "relevant"
+        if self.relevant != expected_rel:
+            # Record and normalize internal boolean contradiction deterministically
+            self.relevant = expected_rel
+        if not self.problem_present and self.root_cause.status == "directly_stated":
+            self.root_cause.status = "unknown"
+        if self.country == "Unknown" and not self.geography_evidence.strip():
+            self.geography_evidence = "none"
+        return self
 
-def check_quote_fidelity(quote: str, source_text: str) -> bool:
-    if not quote or not source_text:
-        return False
-    norm_q = " ".join(quote.lower().split()).strip(" .\"'")
-    norm_s = " ".join(source_text.lower().split())
-    return len(norm_q) >= 6 and norm_q in norm_s
+
+def run_single_call(client, model: str, system_prompt: str, fid: str, source: str, full_text: str):
+    user_msg = (
+        f"feedback_id: {fid}\nSource: {source}\n"
+        f"Feedback text (copy evidence_quote as ONE continuous exact substring — never use '...'):\n"
+        f'"""{full_text}"""'
+    )
+    resp = client.chat.completions.create(
+        model=model,
+        temperature=0.0,
+        response_format={"type": "json_object"},
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_msg},
+        ],
+    )
+    raw_json = resp.choices[0].message.content or "{}"
+    parsed = json.loads(raw_json)
+    parsed["feedback_id"] = fid
+    if "geography_evidence" not in parsed or parsed["geography_evidence"] is None:
+        parsed["geography_evidence"] = "none"
+    validated = ExtractionSchemaV2.model_validate(parsed)
+    fidelity = check_quote_fidelity(validated.evidence_quote, full_text)
+    record = validated.model_dump()
+    record["quote_exact_match"] = fidelity
+    record["schema_valid"] = True
+    record["model"] = model
+    record["prompt_version"] = PROMPT_VERSION
+    record["taxonomy_version"] = TAXONOMY_VERSION
+    record["dataset_version"] = DATASET_VERSION
+    return record
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--limit", type=int, default=100, help="Number of analytical-ready records to process")
-    parser.add_argument("--all", action="store_true", help="Process all analytical-ready records")
-    parser.add_argument("--golden", action="store_true", help="Process the 20-record golden set first")
-    parser.add_argument("--priority", type=int, default=0, help="Process India + settlement-relevant + diverse sample up to N records")
+    parser.add_argument("--limit", type=int, default=100)
+    parser.add_argument("--all", action="store_true")
+    parser.add_argument("--golden", action="store_true")
     parser.add_argument("--model", type=str, default=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"))
-    parser.add_argument("--sleep", type=float, default=0.8, help="Delay between requests (seconds)")
+    parser.add_argument("--sleep", type=float, default=0.7)
+    parser.add_argument("--out-prefix", type=str, default="groq_extracted_v2")
+    parser.add_argument("--fresh", action="store_true", help="Overwrite existing output prefix JSONL")
     args = parser.parse_args()
 
     load_dotenv(ROOT / ".env")
     api_key = os.getenv("GROQ_API_KEY", "").strip()
     if not api_key:
         print("GROQ_API_KEY is not set in .env or environment.")
-        print("Get a free key at https://console.groq.com, add GROQ_API_KEY=... to .env, then re-run:")
-        print("  python src/extract_problems.py --all")
         sys.exit(2)
 
     from groq import Groq
@@ -118,10 +158,15 @@ def main() -> None:
     client = Groq(api_key=api_key)
     system_prompt = PROMPT_FILE.read_text(encoding="utf-8")
 
-    # Load already-processed checkpoint IDs
+    out_jsonl = ROOT / "data" / "validated" / f"{args.out_prefix}.jsonl"
+    out_csv = ROOT / "data" / "validated" / f"{args.out_prefix}.csv"
+    out_jsonl.parent.mkdir(parents=True, exist_ok=True)
+    if args.fresh and out_jsonl.exists():
+        out_jsonl.unlink()
+
     done_ids: set[str] = set()
-    if OUT_JSONL.exists():
-        for line in OUT_JSONL.read_text(encoding="utf-8").splitlines():
+    if out_jsonl.exists():
+        for line in out_jsonl.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 try:
                     done_ids.add(json.loads(line)["feedback_id"])
@@ -136,65 +181,28 @@ def main() -> None:
         with gold_path.open("r", encoding="utf-8", newline="") as gf:
             gold_ids = {r["feedback_id"] for r in csv.DictReader(gf)}
         rows = [r for r in all_ready if r["feedback_id"] in gold_ids]
-    elif args.priority > 0:
-        dash = json.loads((ROOT / "web" / "src" / "data" / "dashboard_data.json").read_text(encoding="utf-8"))
-        priority_ids: list[str] = []
-        seen_p: set[str] = set()
-        def push(cond):
-            for rec in dash["records"]:
-                rid = rec["id"]
-                if rid not in seen_p and cond(rec):
-                    seen_p.add(rid)
-                    priority_ids.append(rid)
-        # 1. Explicit India records, 2. Settlement-relevant records, 3. Smooth/fast praise, 4. HN forum, 5. Recent App/Play
-        push(lambda r: r["country"] == "India")
-        push(lambda r: r["relevance"] == "relevant")
-        push(lambda r: r["mentions_fast_or_smooth"])
-        push(lambda r: r["source"].startswith("Public Forum"))
-        push(lambda r: r["date"] >= "2026-01-01")
-        id_map = {r["feedback_id"]: r for r in all_ready}
-        rows = [id_map[rid] for rid in priority_ids if rid in id_map][: args.priority]
     elif args.all:
         rows = all_ready
     else:
         rows = all_ready[: args.limit]
 
     todo = [r for r in rows if r["feedback_id"] not in done_ids]
-    print(f"Total target={len(rows)}, already checkpointed={len(done_ids)}, remaining={len(todo)}")
+    print(f"[{PROMPT_VERSION} | {args.model}] target={len(rows)}, checkpointed={len(done_ids)}, remaining={len(todo)}")
 
-    OUT_JSONL.parent.mkdir(parents=True, exist_ok=True)
     schema_valid = 0
     quote_exact = 0
     errors = 0
 
-    with OUT_JSONL.open("a", encoding="utf-8") as out_f:
+    with out_jsonl.open("a", encoding="utf-8") as out_f:
         for i, row in enumerate(todo, start=1):
             fid = row["feedback_id"]
             full_text = f"{row['title']} {row['review_text_clean']}".strip()
-            user_msg = f"feedback_id: {fid}\nSource: {row['source']}\nFeedback text:\n\"\"\"{full_text}\"\"\""
             try:
-                resp = client.chat.completions.create(
-                    model=args.model,
-                    temperature=0.0,
-                    response_format={"type": "json_object"},
-                    messages=[
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_msg},
-                    ],
-                )
-                raw_json = resp.choices[0].message.content or "{}"
-                parsed = json.loads(raw_json)
-                parsed["feedback_id"] = fid
-                validated = ExtractionSchema.model_validate(parsed)
-                fidelity = check_quote_fidelity(validated.evidence_quote, full_text)
-                record = validated.model_dump()
-                record["quote_exact_match"] = fidelity
-                record["schema_valid"] = True
-                record["model"] = args.model
+                record = run_single_call(client, args.model, system_prompt, fid, row["source"], full_text)
                 out_f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 out_f.flush()
                 schema_valid += 1
-                if fidelity:
+                if record["quote_exact_match"]:
                     quote_exact += 1
             except (ValidationError, json.JSONDecodeError) as exc:
                 errors += 1
@@ -203,39 +211,24 @@ def main() -> None:
                     "schema_valid": False,
                     "error": str(exc)[:300],
                     "model": args.model,
+                    "prompt_version": PROMPT_VERSION,
                 }) + "\n")
+                out_f.flush()
             except Exception as exc:
                 msg = str(exc)
                 if "429" in msg or "rate_limit" in msg.lower():
-                    print(f"  [rate limit] {fid}: sleeping 10s before retry...")
-                    time.sleep(10.0)
+                    print(f"  [rate limit] {fid}: waiting 12s before retry...")
+                    time.sleep(12.0)
                     try:
-                        resp = client.chat.completions.create(
-                            model=args.model,
-                            temperature=0.0,
-                            response_format={"type": "json_object"},
-                            messages=[
-                                {"role": "system", "content": system_prompt},
-                                {"role": "user", "content": user_msg},
-                            ],
-                        )
-                        raw_json = resp.choices[0].message.content or "{}"
-                        parsed = json.loads(raw_json)
-                        parsed["feedback_id"] = fid
-                        validated = ExtractionSchema.model_validate(parsed)
-                        fidelity = check_quote_fidelity(validated.evidence_quote, full_text)
-                        record = validated.model_dump()
-                        record["quote_exact_match"] = fidelity
-                        record["schema_valid"] = True
-                        record["model"] = args.model
+                        record = run_single_call(client, args.model, system_prompt, fid, row["source"], full_text)
                         out_f.write(json.dumps(record, ensure_ascii=False) + "\n")
                         out_f.flush()
                         schema_valid += 1
-                        if fidelity:
+                        if record["quote_exact_match"]:
                             quote_exact += 1
                     except Exception as retry_exc:
                         errors += 1
-                        print(f"  [retry fail] {fid}: {retry_exc}")
+                        print(f"  [retry fail] {fid}: {str(retry_exc)[:160]}")
                 else:
                     errors += 1
                     print(f"  [warn] {fid}: {msg[:180]}")
@@ -245,17 +238,17 @@ def main() -> None:
                 print(f"  Progress {i}/{len(todo)} | valid={schema_valid}, quote_exact={quote_exact}, errors={errors}")
             time.sleep(args.sleep)
 
-    # Materialize CSV export from JSONL
-    records = [json.loads(ln) for ln in OUT_JSONL.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    records = [json.loads(ln) for ln in out_jsonl.read_text(encoding="utf-8").splitlines() if ln.strip()]
     valid_recs = [r for r in records if r.get("schema_valid")]
     if valid_recs:
         cols = [
             "feedback_id", "relevant", "relevance_label", "problem_present",
             "problem_statement", "theme", "journey_stage", "feedback_type",
-            "sentiment", "severity", "user_segment", "country",
-            "metric_connection", "evidence_quote", "quote_exact_match", "confidence", "model",
+            "sentiment", "severity", "user_segment", "country", "geography_evidence",
+            "metric_connection", "evidence_quote", "quote_exact_match", "confidence",
+            "model", "prompt_version", "taxonomy_version", "dataset_version",
         ]
-        with OUT_CSV.open("w", encoding="utf-8", newline="") as f:
+        with out_csv.open("w", encoding="utf-8", newline="") as f:
             w = csv.DictWriter(f, fieldnames=cols + ["root_cause_value", "root_cause_status"])
             w.writeheader()
             for r in valid_recs:
@@ -263,7 +256,7 @@ def main() -> None:
                 flat["root_cause_value"] = r.get("root_cause", {}).get("value", "")
                 flat["root_cause_status"] = r.get("root_cause", {}).get("status", "")
                 w.writerow(flat)
-    print(f"Done. Valid records in {OUT_CSV}: {len(valid_recs)} / {len(records)}")
+    print(f"Done. Valid records in {out_csv}: {len(valid_recs)} / {len(records)}")
 
 
 if __name__ == "__main__":
