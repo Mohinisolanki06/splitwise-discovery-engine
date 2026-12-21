@@ -1,0 +1,8 @@
+[2026-12-21] Google Play: 411 unique reviews saved to google_play_reviews.csv | storefront=in: 311 | geo_confirmed_India: 2, Global/other: 2, Unknown: 407
+[2026-12-21] Apple App Store: 520 unique reviews saved to app_store_reviews.csv | storefront=in: 420 | geo_confirmed_India: 26, Global/other: 17, Unknown: 477
+[2026-12-21] Reddit: 0 unique records saved to reddit_discussions.csv | India: 0, Unknown: 0 | mode=rss
+[2026-12-21] Reddit direct JSON=403, RSS=429 (respected, not bypassed); saved 9 non-verbatim search-index notes separately in reddit_search_synthesis_notes.csv + manual template reddit_manual_import_template.csv
+[2026-12-21] YouTube: SKIPPED (YOUTUBE_API_KEY not set in .env). Collector src/collect_youtube.py and manual template youtube_manual_import_template.csv are ready.
+[2026-12-21] Hacker News (Public Forum): 15 unique comments saved to public_forums_hn.csv | India: 1, Global/other: 8, Unknown: 6
+[2026-12-21] Hacker News (Public Forum): 158 unique comments saved to public_forums_hn.csv | India: 1, Global/other: 39, Unknown: 118
+[2026-12-21] CONSOLIDATED: 982 unique verbatim records in all_raw_feedback.csv (dropped 107 cross-source dupes) | Apple App Store=513, Google Play=311, Public Forum (Hacker News)=158

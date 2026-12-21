@@ -1,0 +1,374 @@
+{
+  "golden_set_size": 20,
+  "caveat": "A 20-record golden set is useful for initial validation and error discovery, NOT statistically sufficient to claim precise population-level accuracy.",
+  "baseline_evaluated": "preliminary_rule_based_keywords_v1",
+  "groq_batch_evaluated": true,
+  "relevance": {
+    "n": 20,
+    "tp": 16,
+    "fp": 2,
+    "fn": 1,
+    "tn": 1,
+    "accuracy": 0.85,
+    "precision": 0.8889,
+    "recall": 0.9412,
+    "f1": 0.9143
+  },
+  "theme": {
+    "exact_match_accuracy": 0.45,
+    "macro_f1": 0.4512,
+    "per_class": {
+      "balance_clarity": {
+        "support": 3,
+        "precision": 1.0,
+        "recall": 0.333,
+        "f1": 0.5
+      },
+      "coordination": {
+        "support": 2,
+        "precision": 0.167,
+        "recall": 0.5,
+        "f1": 0.25
+      },
+      "expense_splitting": {
+        "support": 2,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.667
+      },
+      "other": {
+        "support": 0,
+        "precision": 0.0,
+        "recall": 0,
+        "f1": 0
+      },
+      "payment_friction": {
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "payment_recording": {
+        "support": 3,
+        "precision": 1.0,
+        "recall": 0.667,
+        "f1": 0.8
+      },
+      "paywall_limits": {
+        "support": 2,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      },
+      "settlement_responsibility": {
+        "support": 2,
+        "precision": 0.333,
+        "recall": 0.5,
+        "f1": 0.4
+      },
+      "trust_accuracy": {
+        "support": 4,
+        "precision": 0.4,
+        "recall": 0.5,
+        "f1": 0.444
+      },
+      "usability": {
+        "support": 1,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      }
+    }
+  },
+  "geography_exact_match_accuracy": 0.95,
+  "groq_evaluation": {
+    "model": "openai/gpt-oss-120b",
+    "total_groq_records": 20,
+    "golden_covered": 20,
+    "schema_validity_rate": 1.0,
+    "quote_exact_fidelity_rate": 0.85,
+    "unsupported_inference_rate": 0.15,
+    "relevance": {
+      "n": 20,
+      "tp": 17,
+      "fp": 3,
+      "fn": 0,
+      "tn": 0,
+      "accuracy": 0.85,
+      "precision": 0.85,
+      "recall": 1.0,
+      "f1": 0.9189
+    },
+    "theme": {
+      "exact_match_accuracy": 0.5,
+      "macro_f1": 0.4365,
+      "per_class": {
+        "balance_clarity": {
+          "support": 3,
+          "precision": 0.333,
+          "recall": 0.333,
+          "f1": 0.333
+        },
+        "coordination": {
+          "support": 2,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        "expense_splitting": {
+          "support": 2,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        "payment_friction": {
+          "support": 1,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.667
+        },
+        "payment_recording": {
+          "support": 3,
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.857
+        },
+        "paywall_limits": {
+          "support": 2,
+          "precision": 0,
+          "recall": 0.0,
+          "f1": 0
+        },
+        "settlement_responsibility": {
+          "support": 2,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        "trust_accuracy": {
+          "support": 4,
+          "precision": 0.667,
+          "recall": 0.5,
+          "f1": 0.571
+        },
+        "usability": {
+          "support": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0
+        }
+      }
+    },
+    "geography_exact_match_accuracy": 0.65,
+    "disagreements": [
+      {
+        "feedback_id": "GP0273",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "trust_accuracy",
+        "groq_theme": "balance_clarity",
+        "human_country": "Unknown",
+        "groq_country": "Unknown",
+        "quote_exact_match": "True",
+        "evidence_quote": "Settling up is not transparent at all, it creates custom balances between people and I'm just meant to trust this and not ask questions."
+      },
+      {
+        "feedback_id": "GP0208",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "settlement_responsibility",
+        "groq_theme": "balance_clarity",
+        "human_country": "Unknown",
+        "groq_country": "Unknown",
+        "quote_exact_match": "True",
+        "evidence_quote": "All transactions added between me and person A keeps going to a total owed by person B."
+      },
+      {
+        "feedback_id": "AS0082",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "trust_accuracy",
+        "groq_theme": "trust_accuracy",
+        "human_country": "India",
+        "groq_country": "Unknown",
+        "quote_exact_match": "True",
+        "evidence_quote": "Error in calculation It show i have to pay 2700 but when I calculate it comes 2300 rs What is this ?"
+      },
+      {
+        "feedback_id": "AS0246",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "balance_clarity",
+        "groq_theme": "trust_accuracy",
+        "human_country": "Unknown",
+        "groq_country": "Unknown",
+        "quote_exact_match": "False",
+        "evidence_quote": "Wrong amount shown as your share I entered 41k as expense to a group. ... it is showing that my share is 29k."
+      },
+      {
+        "feedback_id": "GP0222",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "balance_clarity",
+        "groq_theme": "balance_clarity",
+        "human_country": "India",
+        "groq_country": "Unknown",
+        "quote_exact_match": "True",
+        "evidence_quote": "it won't even tally properly. it just documents everything, we've to calculate in the end."
+      },
+      {
+        "feedback_id": "AS0088",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "coordination",
+        "groq_theme": "payment_friction",
+        "human_country": "India",
+        "groq_country": "Unknown",
+        "quote_exact_match": "True",
+        "evidence_quote": "I thought for the split clear it will redirect to google pay or phone pe it does not do that and i have to call them and say i am paying now to settle the payment or message"
+      },
+      {
+        "feedback_id": "HN0061",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "payment_recording",
+        "groq_theme": "payment_recording",
+        "human_country": "Global/other",
+        "groq_country": "Unknown",
+        "quote_exact_match": "True",
+        "evidence_quote": "That Splitwise entry isn't a bank transaction until maybe weeks later when I get a Venmo payment from a roommate covering several Splitwise requests..."
+      },
+      {
+        "feedback_id": "AS0163",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "balance_clarity",
+        "groq_theme": "payment_recording",
+        "human_country": "Unknown",
+        "groq_country": "Unknown",
+        "quote_exact_match": "False",
+        "evidence_quote": "No feature to add Recurring expenses like rent to new group every month ... Once settled there is no option to see the history of group expenses"
+      },
+      {
+        "feedback_id": "AS0342",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "trust_accuracy",
+        "groq_theme": "coordination",
+        "human_country": "Unknown",
+        "groq_country": "Unknown",
+        "quote_exact_match": "True",
+        "evidence_quote": "The amount entries is open for all in the group and does lead to confusion of multiple repeating entries by different individuals."
+      },
+      {
+        "feedback_id": "HN0113",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "expense_splitting",
+        "groq_theme": "settlement_responsibility",
+        "human_country": "Global/other",
+        "groq_country": "Unknown",
+        "quote_exact_match": "True",
+        "evidence_quote": "I ended up being owed mid 4 figures on Splitwise (from all my friends combined) even though none of us makes an extra effort to avoid paying checks."
+      },
+      {
+        "feedback_id": "GP0067",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "expense_splitting",
+        "groq_theme": "expense_splitting",
+        "human_country": "India",
+        "groq_country": "Unknown",
+        "quote_exact_match": "True",
+        "evidence_quote": "later found out currency issues, smart bifurcation issues and every day a new debit and credit note in it...bhai saab, make it simple....expense divided by number of people. remove your AI or smart allocation pls"
+      },
+      {
+        "feedback_id": "GP0047",
+        "human_relevant": "false",
+        "groq_relevant": "true",
+        "human_theme": "paywall_limits",
+        "groq_theme": "usability",
+        "human_country": "Unknown",
+        "groq_country": "Unknown",
+        "quote_exact_match": "True",
+        "evidence_quote": "older version was good, now too much advertisement and delay of 10 second for making each entry"
+      },
+      {
+        "feedback_id": "GP0060",
+        "human_relevant": "false",
+        "groq_relevant": "true",
+        "human_theme": "paywall_limits",
+        "groq_theme": "usability",
+        "human_country": "Unknown",
+        "groq_country": "Unknown",
+        "quote_exact_match": "False",
+        "evidence_quote": "There is a daily expense cap of 4. that is crazy. you can't use it for vacations with friends with that limit. I can't even use it to split end of month apartment expenses as they add up."
+      },
+      {
+        "feedback_id": "AS0075",
+        "human_relevant": "false",
+        "groq_relevant": "true",
+        "human_theme": "payment_friction",
+        "groq_theme": "payment_friction",
+        "human_country": "India",
+        "groq_country": "Unknown",
+        "quote_exact_match": "True",
+        "evidence_quote": "No UPI or credit card option Why no UPI, credit card option to pay it"
+      },
+      {
+        "feedback_id": "AS0402",
+        "human_relevant": "true",
+        "groq_relevant": "true",
+        "human_theme": "usability",
+        "groq_theme": "expense_splitting",
+        "human_country": "India",
+        "groq_country": "India",
+        "quote_exact_match": "True",
+        "evidence_quote": "Helped me out on trips with my friends After grad, my whole batch went on a trip to Goa, this app helped keep tabs on our split when we went out, just makes life easier and stress free 🤌🏼"
+      }
+    ]
+  },
+  "curated_extraction_quality": {
+    "n_curated": 30,
+    "schema_validity_rate": 1.0,
+    "evidence_quote_fidelity_rate": 1.0,
+    "unsupported_inference_rate": 0.0
+  },
+  "confusion_matrix": {
+    "trust_accuracy": {
+      "trust_accuracy": 2,
+      "settlement_responsibility": 1,
+      "coordination": 1
+    },
+    "settlement_responsibility": {
+      "trust_accuracy": 1,
+      "settlement_responsibility": 1
+    },
+    "balance_clarity": {
+      "trust_accuracy": 1,
+      "balance_clarity": 1,
+      "coordination": 1
+    },
+    "coordination": {
+      "settlement_responsibility": 1,
+      "coordination": 1
+    },
+    "payment_recording": {
+      "payment_recording": 2,
+      "trust_accuracy": 1
+    },
+    "expense_splitting": {
+      "coordination": 1,
+      "expense_splitting": 1
+    },
+    "paywall_limits": {
+      "coordination": 2
+    },
+    "payment_friction": {
+      "payment_friction": 1
+    },
+    "usability": {
+      "other": 1
+    }
+  }
+}

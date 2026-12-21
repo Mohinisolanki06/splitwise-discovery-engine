@@ -1,0 +1,29 @@
+# Secrets & environment
+.env
+.env.local
+.env*.local
+.streamlit/secrets.toml
+
+# Node / Next.js
+node_modules/
+web/node_modules/
+web/.next/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Raw data kept local by default (review platform terms before publishing)
+data/raw/*.csv
+data/raw/*.json
+!data/raw/.gitkeep
+!data/raw/README.md
+
+# Temp inspection dumps
+data/validated/_high_signal*
+
+# OS / editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,32 @@
+{
+  "cleaned_at": "2026-12-21",
+  "input_file": "data\\raw\\all_raw_feedback.csv",
+  "output_file": "data\\cleaned\\cleaned_feedback.csv",
+  "input_records": 982,
+  "output_unique_records": 982,
+  "analytical_ready_records": 954,
+  "low_info_flagged_kept": 28,
+  "removed": {
+    "empty_or_symbols_only": 0,
+    "spam_pattern": 0,
+    "exact_normalized_duplicate": 0,
+    "near_duplicate_jaccard_088": 0,
+    "total_removed": 0
+  },
+  "pii_additional_redactions": 0,
+  "by_source": {
+    "Google Play": 311,
+    "Apple App Store": 513,
+    "Public Forum (Hacker News)": 158
+  },
+  "by_language": {
+    "en": 977,
+    "en_hinglish": 5
+  },
+  "by_country": {
+    "Unknown": 897,
+    "India": 29,
+    "Global/other": 56
+  },
+  "dropped_samples": []
+}
