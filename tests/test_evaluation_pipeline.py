@@ -236,6 +236,27 @@ class TestCoordinationPaywallExclusion(unittest.TestCase):
         self.assertEqual(dash["totals"]["geo_global"], gl_n)
         self.assertEqual(dash["totals"]["geo_unknown"], un_n)
 
+    def test_opportunity_rubric_provenance_evidence_and_sensitivity(self):
+        import json
+        root = Path(__file__).resolve().parent.parent
+        opp = json.loads((root / "outputs/opportunity_report.json").read_text(encoding="utf-8"))
+        web_opp = json.loads((root / "web/src/data/opportunity_report.json").read_text(encoding="utf-8"))
+        self.assertEqual(opp, web_opp, "web copy must match outputs/opportunity_report.json")
+        self.assertIn("scoring_provenance", opp)
+        self.assertIn("not objectively measured", opp["scoring_provenance"]["score_interpretation"].lower())
+        for dim in ("F", "S", "M", "C", "E"):
+            self.assertEqual(set(opp["scoring_rubric"][dim]["levels"].keys()), {"1", "2", "3", "4", "5"})
+        for item in opp["opportunities"]:
+            sj = item["score_justifications"]
+            for dim in ("F", "S", "M", "C", "E"):
+                self.assertIn(dim, sj)
+                self.assertGreater(len(sj[dim]["evidence_ids"]), 0)
+                self.assertGreater(len(sj[dim]["reason"]), 15)
+        sens = opp["sensitivity_analysis"]
+        self.assertEqual(len(sens["scenarios"]), 6)
+        self.assertTrue(sens["top_1_consistent_across_all"])
+        self.assertEqual(sens["unique_top_1_ids"], ["OPP1"])
+
 
 if __name__ == "__main__":
     unittest.main()

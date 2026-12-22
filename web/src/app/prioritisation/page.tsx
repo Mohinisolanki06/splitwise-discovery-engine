@@ -2,7 +2,16 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Download, RotateCcw, ShieldAlert, SlidersHorizontal } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  Info,
+  RotateCcw,
+  ShieldAlert,
+  SlidersHorizontal,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -20,7 +29,12 @@ const DEFAULT_WEIGHTS = { F: 20, S: 20, M: 25, C: 20, E: 15 };
 
 export default function PrioritisationPage() {
   const [weights, setWeights] = useState(DEFAULT_WEIGHTS);
+  const [expandedId, setExpandedId] = useState<string | null>("OPP1");
+  const [showRubric, setShowRubric] = useState(false);
   const totalWeight = weights.F + weights.S + weights.M + weights.C + weights.E;
+  const sensitivity = opportunityReport.sensitivity_analysis;
+  const rubric = opportunityReport.scoring_rubric;
+  const provenance = opportunityReport.scoring_provenance;
 
   const ranked = useMemo(() => {
     const norm = totalWeight || 1;
@@ -81,14 +95,27 @@ export default function PrioritisationPage() {
 
   return (
     <div className="space-y-6">
-      {/* Cleaning verification notice */}
-      <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-4 text-xs leading-relaxed text-slate-800">
-        <strong>Paywall Noise Removed &amp; Three Evidence Pools Separated:</strong>{" "}
-        {opportunityReport.cleaning_note} All percentages display their exact denominator:
-        <strong> Keyword Cleaned (<code>n={opportunityReport.denominator_corpus}</code>)</strong>,{" "}
-        <strong>Groq v2.0 AI-Classified (<code>n={opportunityReport.denominator_groq_v2}</code>)</strong>, and{" "}
-        <strong>Human-Verified Full-Text (<code>n={opportunityReport.denominator_curated}</code>)</strong>.{" "}
-        Frequency score <code>F</code> is computed programmatically ({opportunityReport.frequency_scoring_rule}).
+      {/* Interpretation guardrail & provenance */}
+      <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950">
+        <div className="flex items-start gap-2">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <div>
+            <strong>Structured Prioritisation Judgement — Not a Measured Probability:</strong>{" "}
+            {provenance.score_interpretation}
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-2 pt-1 text-[11px] sm:grid-cols-2">
+          <div className="rounded-lg border border-teal-200 bg-white/80 px-3 py-2 text-slate-700">
+            <strong className="text-teal-800">Programmatic (`F`):</strong> {provenance.frequency_F}
+          </div>
+          <div className="rounded-lg border border-amber-200 bg-white/80 px-3 py-2 text-slate-700">
+            <strong className="text-amber-800">Who assigned `S/M/C/E`:</strong>{" "}
+            {provenance.other_dimensions_SMCE}
+          </div>
+        </div>
+        <p className="text-[11px] text-slate-700">
+          <strong>Three evidence pools separated:</strong> Keyword Cleaned (<code>n={opportunityReport.denominator_corpus}</code>, paywall excluded from coordination) · Groq v2.0 AI (<code>n={opportunityReport.denominator_groq_v2}</code>) · Human-Verified Curated (<code>n={opportunityReport.denominator_curated}</code>).
+        </p>
       </div>
 
       {/* Formula & sliders */}
@@ -107,6 +134,13 @@ export default function PrioritisationPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setShowRubric((s) => !s)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              {showRubric ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              {showRubric ? "Hide 1–5 Rubric" : "View 1–5 Rubric"}
+            </button>
             <button
               onClick={() => setWeights(DEFAULT_WEIGHTS)}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
@@ -153,6 +187,63 @@ export default function PrioritisationPage() {
             </div>
           ))}
         </div>
+
+        {/* Preset Weight Scenarios */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+          <span className="text-[11px] font-semibold text-slate-500">Quick scenarios:</span>
+          {sensitivity.scenarios.map((sc) => (
+            <button
+              key={sc.id}
+              onClick={() =>
+                setWeights({
+                  F: Math.round(sc.weights.F * 100),
+                  S: Math.round(sc.weights.S * 100),
+                  M: Math.round(sc.weights.M * 100),
+                  C: Math.round(sc.weights.C * 100),
+                  E: Math.round(sc.weights.E * 100),
+                })
+              }
+              className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-brand-400 hover:bg-brand-50 hover:text-brand-800"
+            >
+              {sc.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Collapsible 1-5 Rubric Definition */}
+        {showRubric && (
+          <div className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-200 pt-4 md:grid-cols-2 lg:grid-cols-3">
+            {(["F", "S", "M", "C", "E"] as const).map((dim) => {
+              const r = rubric[dim];
+              return (
+                <div key={dim} className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-[11px]">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">
+                      {dim} — {r.name.split(" (")[0]}
+                    </span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                        r.method === "programmatic"
+                          ? "bg-teal-100 text-teal-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {r.method === "programmatic" ? "Programmatic" : "PM Judgement"}
+                    </span>
+                  </div>
+                  <ul className="space-y-1 text-slate-600">
+                    {(["5", "4", "3", "2", "1"] as const).map((lvl) => (
+                      <li key={lvl} className="flex gap-1.5">
+                        <span className="font-mono font-bold text-slate-800">{lvl}:</span>
+                        <span>{r.levels[lvl]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Bar chart */}
@@ -214,8 +305,16 @@ export default function PrioritisationPage() {
                 const ids = c.supporting_ids
                   ? c.supporting_ids.split(",").map((s) => s.trim()).filter(Boolean)
                   : [];
+                const isExpanded = expandedId === c.opportunity_id;
+                const sj = (c as unknown as {
+                  score_justifications?: Record<
+                    "F" | "S" | "M" | "C" | "E",
+                    { score: number; method: string; evidence_ids: string[]; reason: string }
+                  >;
+                }).score_justifications;
                 return (
-                  <tr key={c.opportunity_id} className="align-top hover:bg-slate-50/70">
+                  <React.Fragment key={c.opportunity_id}>
+                    <tr className="align-top hover:bg-slate-50/70">
                     <td className="max-w-xs px-4 py-3.5">
                       <div className="flex items-center gap-2">
                         <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-700">
@@ -238,6 +337,24 @@ export default function PrioritisationPage() {
                             {id}
                           </Link>
                         ))}
+                        {sj && (
+                          <button
+                            onClick={() =>
+                              setExpandedId(isExpanded ? null : c.opportunity_id)
+                            }
+                            className="ml-1 inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            {isExpanded ? (
+                              <>
+                                Hide score evidence <ChevronUp className="h-3 w-3" />
+                              </>
+                            ) : (
+                              <>
+                                Score evidence <ChevronDown className="h-3 w-3" />
+                              </>
+                            )}
+                          </button>
+                        )}
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-[11px]">
@@ -288,6 +405,53 @@ export default function PrioritisationPage() {
                       <p className="mt-1 text-[11px] text-slate-500">{c.controllability}</p>
                     </td>
                   </tr>
+                  {isExpanded && sj && (
+                    <tr className="bg-slate-50/90">
+                      <td colSpan={8} className="px-4 py-3">
+                        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-5">
+                          {(["F", "S", "M", "C", "E"] as const).map((dim) => {
+                            const item = sj[dim];
+                            return (
+                              <div
+                                key={dim}
+                                className="rounded-lg border border-slate-200 bg-white p-2.5 text-[11px]"
+                              >
+                                <div className="mb-1 flex items-center justify-between">
+                                  <span className="font-bold text-slate-900">
+                                    {dim}: {item.score}/5
+                                  </span>
+                                  <span
+                                    className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+                                      item.method === "programmatic"
+                                        ? "bg-teal-100 text-teal-800"
+                                        : "bg-amber-100 text-amber-800"
+                                    }`}
+                                  >
+                                    {item.method === "programmatic" ? "Auto" : "Judgement"}
+                                  </span>
+                                </div>
+                                <p className="leading-snug text-slate-600">{item.reason}</p>
+                                {item.evidence_ids.length > 0 && (
+                                  <div className="mt-1.5 flex flex-wrap gap-1">
+                                    {item.evidence_ids.slice(0, 6).map((eid) => (
+                                      <Link
+                                        key={eid}
+                                        href={`/explorer?id=${eid}`}
+                                        className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[9px] font-semibold text-brand-700 hover:bg-brand-50"
+                                      >
+                                        {eid}
+                                      </Link>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  </React.Fragment>
                 );
               })}
             </tbody>
@@ -298,6 +462,74 @@ export default function PrioritisationPage() {
           {((opportunityReport.paywall_unique_ids_total / opportunityReport.denominator_corpus) * 100).toFixed(1)}
           %) unique records match <code>paywall_limits</code> and are strictly excluded from{" "}
           <code>coordination</code> counts.
+        </div>
+      </section>
+
+      {/* Weight-Scenario Sensitivity Analysis */}
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 px-5 py-4">
+          <h3 className="text-sm font-semibold text-slate-900">
+            Sensitivity Check: Does the Ranking Change When Weights Change?
+          </h3>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Top #1 consistent across all 6 scenarios:{" "}
+            <strong className={sensitivity.top_1_consistent_across_all ? "text-teal-700" : "text-orange-700"}>
+              {sensitivity.top_1_consistent_across_all
+                ? `YES (${sensitivity.unique_top_1_ids.join(", ")})`
+                : `NO (${sensitivity.unique_top_1_ids.join(", ")})`}
+            </strong>
+            . Notice how <strong>OPP7 (UPI Integration — Out of Scope)</strong> jumps from{" "}
+            <strong>#7 → #2</strong> under Frequency-Heavy (50% F), showing why raw mention counts
+            alone are risky.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
+              <tr>
+                <th className="px-4 py-2.5">Opportunity</th>
+                {sensitivity.scenarios.map((sc) => (
+                  <th key={sc.id} className="px-3 py-2.5 text-center">
+                    {sc.label}
+                  </th>
+                ))}
+                <th className="px-3 py-2.5 text-center">Min–Max Rank</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {sensitivity.stability.map((st) => (
+                <tr key={st.opportunity_id} className="hover:bg-slate-50">
+                  <td className="px-4 py-2.5 font-medium text-slate-800">
+                    <span className="mr-1.5 font-mono text-[10px] text-slate-500">
+                      {st.opportunity_id}
+                    </span>
+                    {st.potential_opportunity}
+                  </td>
+                  {sensitivity.scenarios.map((sc) => {
+                    const rk =
+                      st.ranks_by_scenario[sc.id as keyof typeof st.ranks_by_scenario];
+                    return (
+                      <td
+                        key={sc.id}
+                        className={`px-3 py-2.5 text-center font-mono font-semibold ${
+                          rk === 1
+                            ? "bg-teal-50 text-teal-800"
+                            : st.opportunity_id === "OPP7" && rk <= 3
+                            ? "bg-orange-50 text-orange-800"
+                            : "text-slate-700"
+                        }`}
+                      >
+                        #{rk}
+                      </td>
+                    );
+                  })}
+                  <td className="px-3 py-2.5 text-center font-mono text-slate-600">
+                    #{st.min_rank}–#{st.max_rank}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
     </div>

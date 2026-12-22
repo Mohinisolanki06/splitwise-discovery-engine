@@ -22,8 +22,84 @@ CURATED_JSON = ROOT / "data" / "validated" / "curated_ai_extraction.json"
 GROQ_V2_CSV = ROOT / "data" / "validated" / "groq_extracted_v2.csv"
 OUT_CSV = ROOT / "outputs" / "opportunity_report.csv"
 OUT_JSON = ROOT / "outputs" / "opportunity_report.json"
+WEB_OUT_JSON = ROOT / "web" / "src" / "data" / "opportunity_report.json"
+OUT_SENS_MD = ROOT / "outputs" / "opportunity_sensitivity_report.md"
 
 WEIGHTS = {"F": 0.20, "S": 0.20, "M": 0.25, "C": 0.20, "E": 0.15}
+
+SCORING_PROVENANCE = {
+    "frequency_F": "Programmatic — computed deterministically from cleaned unique keyword hits (n=982; paywall excluded from coordination).",
+    "other_dimensions_SMCE": "Initial structured PM judgement drafted with AI assistance (agent-assisted draft; independent Fellow / stakeholder calibration recommended before final grading). Not blind multi-rater scored.",
+    "score_interpretation": "Weighted scores (e.g., 4.45/5) are structured prioritisation judgements — NOT objectively measured probabilities of success or proven causal impact.",
+    "rubric_doc": "docs/opportunity_scoring_rubric.md",
+}
+
+SCORING_RUBRIC = {
+    "F": {
+        "name": "Frequency (programmatic, unique keyword IDs out of n=982)",
+        "method": "programmatic",
+        "levels": {
+            "5": ">=100 unique IDs (>=10.2% of n=982) — none of the 7 settlement opps reach 5 after isolating paywall_limits.",
+            "4": "50-99 unique IDs (5.1%-10.1% of n=982).",
+            "3": "20-49 unique IDs (2.0%-5.0% of n=982).",
+            "2": "10-19 unique IDs (1.0%-1.9% of n=982).",
+            "1": "<10 unique IDs (<1.0% of n=982).",
+        },
+    },
+    "S": {
+        "name": "Severity (user impact on completing settlement)",
+        "method": "structured_pm_judgement",
+        "levels": {
+            "5": ">=3 curated high-severity cases AND >=50% high-severity share; stops or invalidates settlement itself.",
+            "4": ">=1 curated high-severity case OR multiple medium cases describing stalled settlement / manual rework / awkward follow-up.",
+            "3": "Mostly medium/low severity; workaround exists without blocking agreement.",
+            "2": "Mostly low severity / minor inconvenience or clarity preference.",
+            "1": "Cosmetic / negligible user impact.",
+        },
+    },
+    "M": {
+        "name": "7-Day Metric Relevance (plausible causal mechanism — hypothesis, not proven)",
+        "method": "structured_pm_judgement",
+        "levels": {
+            "5": "Direct pre-payment gatekeeper: users pause, dispute, or halt settlement right at payout decision.",
+            "4": "Strong settlement-cycle link: plausibly stalls agreement, leaves off-app payments unrecorded, or slows follow-up past 7 days.",
+            "3": "Indirect / upstream or unproven link (feature request != proven delay root cause).",
+            "2": "Weak / tangential link to 7-day full settlement.",
+            "1": "Unrelated to 7-day full settlement.",
+        },
+    },
+    "C": {
+        "name": "Controllability (feasibility within hard assignment constraints)",
+        "method": "structured_pm_judgement",
+        "levels": {
+            "5": "Fully controllable pure read/explain/label/audit UI; zero payment, reminder, incentive, or contact changes.",
+            "4": "Mostly controllable in-app recording or parsing UX; minor edge cases; constraint-safe.",
+            "3": "Partially controllable: user-initiated summaries only (automated debtor reminders prohibited).",
+            "2": "Low controllability: depends mainly on external banks, apps, or user liquidity.",
+            "1": "Out of Scope / Prohibited (UPI/payment integration, moving money, credentials, auto-nudges, incentives).",
+        },
+    },
+    "E": {
+        "name": "Evidence Strength (multi-pool triangulation, India markers & counter-evidence)",
+        "method": "structured_pm_judgement",
+        "levels": {
+            "5": "Multi-source public evidence + India-specific proof + primary interviews/behavioral data (reserved — none qualify yet).",
+            "4": "Corroborated across all 3 pools (n=982, n=20 Groq v2, n=30 curated) with >=4 curated reads or >=20 clean hits.",
+            "3": "Moderate qualitative clarity (2-3 curated reads) OR notable positive counter-evidence / thin clean hit count.",
+            "2": "Weak/ambiguous evidence (mostly feature requests or <2 curated reads; no delay proof).",
+            "1": "Anecdotal single mention or unverified assumption.",
+        },
+    },
+}
+
+SENSITIVITY_SCENARIOS = [
+    {"id": "default", "label": "Default Balanced", "weights": {"F": 0.20, "S": 0.20, "M": 0.25, "C": 0.20, "E": 0.15}},
+    {"id": "equal", "label": "Equal Weights", "weights": {"F": 0.20, "S": 0.20, "M": 0.20, "C": 0.20, "E": 0.20}},
+    {"id": "freq_heavy", "label": "Frequency-Heavy", "weights": {"F": 0.50, "S": 0.15, "M": 0.15, "C": 0.10, "E": 0.10}},
+    {"id": "evidence_first", "label": "Evidence-First", "weights": {"F": 0.10, "S": 0.15, "M": 0.15, "C": 0.20, "E": 0.40}},
+    {"id": "controllability_first", "label": "Strict Controllability", "weights": {"F": 0.10, "S": 0.15, "M": 0.20, "C": 0.45, "E": 0.10}},
+    {"id": "impact_first", "label": "Impact / Metric-First", "weights": {"F": 0.10, "S": 0.35, "M": 0.40, "C": 0.10, "E": 0.05}},
+]
 
 OPPORTUNITY_SPECS = [
     {
@@ -36,6 +112,12 @@ OPPORTUNITY_SPECS = [
         "S": 5, "M": 5, "C": 5, "E": 4,
         "validation_status": "Partially validated (needs primary interviews)",
         "rationale": "Users pause or distrust balances when manual math differs (AS0082), totals shift unexpectedly (GP0064), or open editing creates duplicates (AS0342).",
+        "score_justifications": {
+            "S": {"evidence_ids": ["GP0273", "AS0082", "GP0064", "AS0342"], "reason": "Meets rubric tier 5: 3/4 curated reads (75%) are high-severity (GP0273, AS0082, GP0064) plus 1 medium (AS0342); users explicitly distrust/stop settling when math appears wrong."},
+            "M": {"evidence_ids": ["AS0082", "GP0273", "GP0064"], "reason": "Judgement 5 (hypothesis): distrusting the displayed total acts as a direct pre-payment gatekeeper — users hesitate to pay until numbers reconcile. Must still validate actual 7-day delay in Part 3 interviews."},
+            "C": {"evidence_ids": ["AS0082", "AS0342", "GP0273"], "reason": "Rubric tier 5: solvable via read-only math breakdown, edit history, and transparent calculation trace — zero payment, reminder, incentive, or contact changes."},
+            "E": {"evidence_ids": ["GP0273", "AS0082", "GP0064", "AS0342"], "reason": "Rubric tier 4 (NOT 5): corroborated across all 3 pools (26/982 clean keyword, 4/20 Groq v2, 4/30 curated), including 1 strict-India hit (AS0082). Capped at 4 until primary interviews confirm causal impact."},
+        },
     },
     {
         "id": "OPP2",
@@ -47,6 +129,12 @@ OPPORTUNITY_SPECS = [
         "S": 4, "M": 4, "C": 5, "E": 4,
         "validation_status": "Partially validated (needs primary interviews)",
         "rationale": "Users confuse 'your share' with amount owed (AS0246), want raw spend per member (AS0265, AS0350), and feel Splitwise forces manual tallying (GP0222).",
+        "score_justifications": {
+            "S": {"evidence_ids": ["AS0246", "GP0222", "AS0163", "AS0265", "AS0350"], "reason": "Rubric tier 4: 1 high-severity (AS0246) + 3 medium (GP0222, AS0163, AS0265) + 2 low (AS0350, AS0500); creates confusion/rework without every user refusing to pay."},
+            "M": {"evidence_ids": ["AS0246", "AS0163", "AS0500"], "reason": "Judgement 4 (hypothesis): label confusion and missing settled history stall agreement on what is owed; note counter-evidence AS0500 shows couples intentionally batch >7 days."},
+            "C": {"evidence_ids": ["AS0246", "AS0265", "AS0350"], "reason": "Rubric tier 5: pure UI label, breakdown, and read-only history clarity — fully inside Splitwise control and constraint-safe."},
+            "E": {"evidence_ids": ["AS0246", "GP0222", "AS0163", "AS0265", "AS0350", "AS0500"], "reason": "Rubric tier 4: largest curated theme (6/30), 3/20 Groq v2, 14/982 clean keyword. Caveat: GP0222 is Unknown under strict v2 geo rules (standalone GPay), though historical curated JSON keeps v1 India tag."},
+        },
     },
     {
         "id": "OPP3",
@@ -58,6 +146,12 @@ OPPORTUNITY_SPECS = [
         "S": 4, "M": 4, "C": 5, "E": 3,
         "validation_status": "Insufficient evidence — test H6 in Part 3 interviews",
         "rationale": "Qualitatively clear (GP0208, AS0242, GP0273) alongside positive Simplify Debts praise (AS0308, AS0349). Fewer hits than trust/clarity — test honestly in interviews.",
+        "score_justifications": {
+            "S": {"evidence_ids": ["GP0208", "AS0242"], "reason": "Rubric tier 4: 1 high-severity (GP0208 — wrong-person debt redirection) + 1 low (AS0242 — household grouping nuance). Qualitatively sharp when triggered."},
+            "M": {"evidence_ids": ["GP0208", "GP0273"], "reason": "Judgement 4 (hypothesis H6): if users don't understand why Simplify Debts redirects payments to Person B instead of A, settlement can stall — unconfirmed causally."},
+            "C": {"evidence_ids": ["GP0208", "AS0242"], "reason": "Rubric tier 5: explainable 'why you pay X' diagram / toggle explanation requires zero payment, reminder, or incentive changes."},
+            "E": {"evidence_ids": ["GP0208", "AS0242", "AS0308", "AS0349"], "reason": "Rubric tier 3 (honestly penalized): only 2/30 curated reads, 2/20 Groq v2, 18/982 keyword hits, PLUS positive counter-evidence praising Simplify Debts (AS0308, AS0349)."},
+        },
     },
     {
         "id": "OPP4",
@@ -69,6 +163,12 @@ OPPORTUNITY_SPECS = [
         "S": 4, "M": 4, "C": 4, "E": 4,
         "validation_status": "Partially validated (needs primary interviews)",
         "rationale": "External UPI/Venmo/cash settlements stay open when Record a payment is hard to find (GP0224) or partial/bundled paybacks lack a clean flow (GP0005, GP0265, HN0061).",
+        "score_justifications": {
+            "S": {"evidence_ids": ["GP0005", "GP0224", "GP0265", "HN0061", "AS0322"], "reason": "Rubric tier 4: 4 medium-severity + 1 low-severity friction cases where real-world payments fail to map cleanly into Splitwise balances."},
+            "M": {"evidence_ids": ["GP0224", "GP0265", "HN0061"], "reason": "Judgement 4 (hypothesis): directly causes 'settled in real life, still open in Splitwise' — hurting measured 7-day full settlement rate."},
+            "C": {"evidence_ids": ["GP0005", "GP0224", "GP0265"], "reason": "Rubric tier 4 (not 5): pure recording UX with zero money movement, though partial/item-level reconciliation adds edge-case state complexity."},
+            "E": {"evidence_ids": ["GP0005", "GP0224", "GP0265", "HN0061", "AS0322"], "reason": "Rubric tier 4: 5/30 curated reads and 3/20 Groq v2 hits across Play Store, App Store, and HN; caveat is low keyword hits (5/982) due to phrasing variety."},
+        },
     },
     {
         "id": "OPP5",
@@ -80,6 +180,12 @@ OPPORTUNITY_SPECS = [
         "S": 4, "M": 4, "C": 3, "E": 3,
         "validation_status": "Cleaned of paywall noise; validate in Part 3",
         "rationale": "After excluding paywall countdowns, caps, and expiry/refund reminders, remaining hits capture genuine social follow-up friction (e.g., AS0457, AS0088). Automated debtor nudges remain prohibited.",
+        "score_justifications": {
+            "S": {"evidence_ids": ["AS0088", "AS0457"], "reason": "Rubric tier 4: 1 high (AS0088) + 1 medium (AS0457 — social awkwardness asking friends to pay)."},
+            "M": {"evidence_ids": ["AS0457", "AS0088"], "reason": "Judgement 4 (hypothesis): delaying asks due to awkwardness plausibly pushes settlement past 7 days — needs primary interview evidence."},
+            "C": {"evidence_ids": ["AS0457"], "reason": "Rubric tier 3: hard constraint prohibits automated reminders/nudges or contacting group members; only user-initiated copyable summaries are allowed."},
+            "E": {"evidence_ids": ["AS0088", "AS0457"], "reason": "Rubric tier 3: after stripping paywall contamination, only 8/982 clean keyword hits (0.8%), 1/20 Groq v2, and 2/30 curated reads remain."},
+        },
     },
     {
         "id": "OPP6",
@@ -91,6 +197,12 @@ OPPORTUNITY_SPECS = [
         "S": 3, "M": 3, "C": 4, "E": 3,
         "validation_status": "To be validated in Part 3",
         "rationale": "Unequal consumption creates silent subsidizing (HN0113); users already try ChatGPT for messy notes (AS0326) and ask for simpler splits (GP0067, AS0309).",
+        "score_justifications": {
+            "S": {"evidence_ids": ["HN0113", "GP0067", "AS0309"], "reason": "Rubric tier 3 (moderate): 1 high-severity fairness resentment (HN0113), 1 medium (GP0067), 1 low (AS0309); workarounds like equal split or notepad exist."},
+            "M": {"evidence_ids": ["HN0113", "AS0326"], "reason": "Judgement 3: upstream entry/fairness friction can delay logging or breed resentment, but indirect vs final payout decision."},
+            "C": {"evidence_ids": ["AS0326", "GP0067", "AS0309"], "reason": "Rubric tier 4: AI-assisted messy-note parsing / clearer equal-vs-itemized split UX is controllable and constraint-safe, with modest accuracy edge-case effort."},
+            "E": {"evidence_ids": ["HN0113", "GP0067", "AS0309", "AS0326"], "reason": "Rubric tier 3: 3/30 curated reads, 1/20 Groq v2, 17/982 clean keyword hits (1.7%) across all 3 platforms including 1 strict-India (GP0067 under v1 tag/Hinglish)."},
+        },
     },
     {
         "id": "OPP7",
@@ -102,12 +214,20 @@ OPPORTUNITY_SPECS = [
         "S": 3, "M": 3, "C": 1, "E": 2,
         "validation_status": "Out of scope per assignment rules",
         "rationale": "Project constraints prohibit changing how payments or UPI work. Kept solely for objective, constraint-aware comparison.",
+        "score_justifications": {
+            "S": {"evidence_ids": ["AS0075"], "reason": "Rubric tier 3: convenience complaint / feature ask — users still pay via external UPI/cash apps."},
+            "M": {"evidence_ids": ["AS0075"], "reason": "Judgement 3 (unproven): asking for in-app UPI is NOT proof that lack of UPI integration causes 7-day settlement delays."},
+            "C": {"evidence_ids": ["AS0075"], "reason": "Rubric tier 1: EXPLICITLY OUT OF SCOPE under hard project rules (no payment/UPI changes, no moving money or credentials)."},
+            "E": {"evidence_ids": ["AS0075"], "reason": "Rubric tier 2: high raw keyword requests (63/982) but only 1/30 curated read (AS0075, bare question with severity=unknown and flagged unsupported in Groq v2 audit)."},
+        },
     },
 ]
 
 
 def freq_score_from_clean_hits(hits: int) -> int:
     """Transparent deterministic mapping from cleaned unique keyword hits (n=982) to 1-5 scale."""
+    if hits >= 100:
+        return 5
     if hits >= 50:
         return 4
     if hits >= 20:
@@ -115,6 +235,62 @@ def freq_score_from_clean_hits(hits: int) -> int:
     if hits >= 10:
         return 2
     return 1
+
+
+def run_sensitivity_analysis(rows: list[dict]) -> dict:
+    """Test how rankings change across 6 distinct weighting profiles."""
+    scenario_results = []
+    rank_tracker: dict[str, list[int]] = {r["opportunity_id"]: [] for r in rows}
+    top_1_ids = set()
+
+    for sc in SENSITIVITY_SCENARIOS:
+        w = sc["weights"]
+        scored = []
+        for r in rows:
+            s = round(sum(r[k] * w[k] for k in ("F", "S", "M", "C", "E")), 2)
+            scored.append({
+                "opportunity_id": r["opportunity_id"],
+                "potential_opportunity": r["potential_opportunity"],
+                "theme_key": r["theme_key"],
+                "score": s,
+                "human_verified_hits": r["human_verified_hits"],
+                "constraint_status": r["constraint_status"],
+            })
+        scored.sort(key=lambda x: (x["score"], x["human_verified_hits"]), reverse=True)
+        for idx, item in enumerate(scored, 1):
+            item["rank"] = idx
+            rank_tracker[item["opportunity_id"]].append(idx)
+        top_1_ids.add(scored[0]["opportunity_id"])
+        scenario_results.append({
+            "id": sc["id"],
+            "label": sc["label"],
+            "weights": w,
+            "top_1_id": scored[0]["opportunity_id"],
+            "top_1_name": scored[0]["potential_opportunity"],
+            "top_1_score": scored[0]["score"],
+            "ranking": scored,
+        })
+
+    stability = []
+    for r in rows:
+        ranks = rank_tracker[r["opportunity_id"]]
+        stability.append({
+            "opportunity_id": r["opportunity_id"],
+            "potential_opportunity": r["potential_opportunity"],
+            "min_rank": min(ranks),
+            "max_rank": max(ranks),
+            "rank_spread": max(ranks) - min(ranks),
+            "ranks_by_scenario": {
+                SENSITIVITY_SCENARIOS[i]["id"]: ranks[i] for i in range(len(ranks))
+            },
+        })
+
+    return {
+        "scenarios": scenario_results,
+        "stability": stability,
+        "top_1_consistent_across_all": len(top_1_ids) == 1,
+        "unique_top_1_ids": sorted(top_1_ids),
+    }
 
 
 def main() -> None:
@@ -156,6 +332,26 @@ def main() -> None:
         scores = {"F": f_score, "S": spec["S"], "M": spec["M"], "C": spec["C"], "E": spec["E"]}
         weighted = round(sum(scores[k] * WEIGHTS[k] for k in WEIGHTS), 2)
 
+        justifications = {
+            "F": {
+                "score": f_score,
+                "method": "programmatic",
+                "evidence_ids": matched_ids[:10],
+                "reason": (
+                    f"Deterministic bucket from {corpus_hits}/{total_n} ({corpus_pct}%) cleaned unique "
+                    f"keyword IDs (paywall_limits excluded from coordination)."
+                ),
+            },
+        }
+        for dim in ("S", "M", "C", "E"):
+            j = spec["score_justifications"][dim]
+            justifications[dim] = {
+                "score": scores[dim],
+                "method": "structured_pm_judgement",
+                "evidence_ids": j["evidence_ids"],
+                "reason": j["reason"],
+            }
+
         rows.append({
             "opportunity_id": spec["id"],
             "potential_opportunity": spec["name"],
@@ -182,29 +378,64 @@ def main() -> None:
             "supporting_ids": ", ".join(supporting_ids),
             "sample_keyword_ids": ", ".join(matched_ids[:10]),
             "rationale": spec["rationale"],
+            "score_justifications": justifications,
         })
 
     rows.sort(key=lambda r: (r["weighted_score_out_of_5"], r["human_verified_hits"]), reverse=True)
+    sensitivity = run_sensitivity_analysis(rows)
 
+    csv_fields = [k for k in rows[0].keys() if k != "score_justifications"]
     with OUT_CSV.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w = csv.DictWriter(f, fieldnames=csv_fields)
         w.writeheader()
-        w.writerows(rows)
+        for r in rows:
+            w.writerow({k: r[k] for k in csv_fields})
 
     payload = {
         "weights": WEIGHTS,
+        "scoring_provenance": SCORING_PROVENANCE,
+        "scoring_rubric": SCORING_RUBRIC,
         "cleaning_note": (
             "Generic timer/billing/expiry words removed from coordination regex; "
             "all records tagged paywall_limits are strictly excluded from coordination counts."
         ),
-        "frequency_scoring_rule": "Hits>=50: F=4 | 20-49: F=3 | 10-19: F=2 | <10: F=1 (unique IDs out of n=982)",
+        "frequency_scoring_rule": "Hits>=100: F=5 | 50-99: F=4 | 20-49: F=3 | 10-19: F=2 | <10: F=1 (unique IDs out of n=982)",
         "denominator_corpus": total_n,
         "denominator_groq_v2": len(groq_v2),
         "denominator_curated": len(curated),
         "paywall_unique_ids_total": len(paywall_ids),
+        "sensitivity_analysis": sensitivity,
         "opportunities": rows,
     }
-    OUT_JSON.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    serialized = json.dumps(payload, indent=2, ensure_ascii=False)
+    OUT_JSON.write_text(serialized, encoding="utf-8")
+    WEB_OUT_JSON.write_text(serialized, encoding="utf-8")
+
+    # Write Markdown sensitivity summary for reviewers
+    md_lines = [
+        "# Opportunity Ranking Sensitivity Analysis",
+        "",
+        "> **Interpretation Guardrail:** Scores (e.g., `4.45/5`) are **structured prioritisation judgements** (`F` programmatic; `S/M/C/E` initial agent-assisted PM judgement pending independent Fellow calibration) — **NOT** objectively measured probabilities of success.",
+        "",
+        f"**Top-1 consistent across all 6 weight scenarios?** `{'YES' if sensitivity['top_1_consistent_across_all'] else 'NO'}` (`unique #1 IDs: {', '.join(sensitivity['unique_top_1_ids'])}`)",
+        "",
+        "## Rank Across Weight Scenarios",
+        "",
+        "| Opportunity | Default | Equal | Freq-Heavy | Evidence-First | Controllability | Impact-First | Min–Max Rank |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for st in sensitivity["stability"]:
+        rk = st["ranks_by_scenario"]
+        md_lines.append(
+            f"| **{st['opportunity_id']}** {st['potential_opportunity']} | "
+            f"#{rk['default']} | #{rk['equal']} | #{rk['freq_heavy']} | #{rk['evidence_first']} | "
+            f"#{rk['controllability_first']} | #{rk['impact_first']} | #{st['min_rank']}–#{st['max_rank']} |"
+        )
+    md_lines += ["", "## Top #1 Winner Per Scenario", ""]
+    for sc in sensitivity["scenarios"]:
+        wt = ", ".join(f"{k}:{int(v*100)}%" for k, v in sc["weights"].items())
+        md_lines.append(f"- **{sc['label']}** ({wt}) → **#{1} {sc['top_1_id']}** ({sc['top_1_score']:.2f}/5) — {sc['top_1_name']}")
+    OUT_SENS_MD.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
 
     print(f"=== CLEANED OPPORTUNITY RANKING (corpus n={total_n}, paywall_ids={len(paywall_ids)}, groq_v2 n={len(groq_v2)}, curated n={len(curated)}) ===")
     for i, r in enumerate(rows, 1):
@@ -215,6 +446,9 @@ def main() -> None:
             f"human={r['human_verified_hits']}/{r['human_verified_denominator']} ({r['human_verified_pct']}%) | "
             f"F={r['F']} S={r['S']} M={r['M']} C={r['C']} E={r['E']}"
         )
+    print(f"\nSensitivity check: top_1_consistent={sensitivity['top_1_consistent_across_all']} (unique #1: {sensitivity['unique_top_1_ids']})")
+    for sc in sensitivity["scenarios"]:
+        print(f"  {sc['label']:24s} -> #1 {sc['top_1_id']} ({sc['top_1_score']:.2f}/5) {sc['top_1_name']}")
 
 
 if __name__ == "__main__":

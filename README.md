@@ -81,11 +81,17 @@ Evaluated via `python src/evaluate.py` against [golden_set.csv](evaluation/golde
 
 ## Opportunity Comparison (`outputs/opportunity_report.csv`)
 
-Formula: `Score = 0.20F + 0.20S + 0.25M + 0.20C + 0.15E` (scale `1–5`; `F` computed programmatically from cleaned unique keyword hits: `≥50 → F=4`, `20–49 → F=3`, `10–19 → F=2`, `<10 → F=1`).
+> **Interpretation Guardrail:** Weighted scores (e.g., **`4.45 / 5`**) are **structured prioritisation judgements** — **NOT** objectively measured probabilities of success or proven causal impact.
+
+Formula: `Score = 0.20F + 0.20S + 0.25M + 0.20C + 0.15E` (scale `1–5`; full 1–5 definitions and per-score evidence IDs live in [opportunity_scoring_rubric.md](docs/opportunity_scoring_rubric.md) and `outputs/opportunity_report.json`).
+
+**Who Assigned These Scores?**
+- **`F` (Frequency):** Computed **programmatically** from cleaned unique keyword hits out of `n=982` (`≥100 → 5`, `50–99 → 4`, `20–49 → 3`, `10–19 → 2`, `<10 → 1`).
+- **`S`, `M`, `C`, `E`:** Initial **structured PM judgement drafted with AI assistance** (`agent-assisted draft; independent Fellow / stakeholder calibration recommended before final grading` — not blind multi-rater scored).
 
 **Paywall Contamination Fix:** Tightened `paywall_limits` (now `263/982`, `26.8%`) and removed generic words (`delay`, `month`, `week`, `wait`, `never`) from `coordination`. Every `paywall_limits` record is strictly excluded from `coordination`, dropping noisy `coordination` hits from `97/982 (9.9%)` → **`8/982 (0.8%)`** (**0 paywall overlap**). Three evidence pools are shown separately with exact denominators:
 
-| Rank | Potential Opportunity | Cleaned Keyword (`n=982`) | Groq `v2.0` AI (`n=20`) | Human Verified (`n=30`) | F/S/M/C/E | Score / 5 | Constraint Fit |
+| Rank | Potential Opportunity | Cleaned Keyword (`n=982`) | Groq `v2.0` AI (`n=20`) | Human Verified (`n=30`) | F/S/M/C/E | Judgement Score / 5 | Constraint Fit |
 |---:|---|---:|---:|---:|---|---:|---|
 | 1 | **Trust in balance accuracy & reconciliation** | 26/982 (2.6%) | 4/20 (20.0%) | 4/30 (13.3%) | 3/5/5/5/4 | **4.45** | Compliant |
 | 2 | **Balance clarity & 'your share' label confusion** | 14/982 (1.4%) | 3/20 (15.0%) | 6/30 (20.0%) | 2/4/4/5/4 | **3.80** | Compliant |
@@ -94,6 +100,11 @@ Formula: `Score = 0.20F + 0.20S + 0.25M + 0.20C + 0.15E` (scale `1–5`; `F` com
 | 5 | **Coordination & social awkwardness (non-automated)** | **8/982 (0.8%)** | 1/20 (5.0%) | 2/30 (6.7%) | 1/4/4/3/3 | **3.05** | Compliant (no auto-nudges) |
 | 6 | **Expense splitting fairness & entry complexity** | 17/982 (1.7%) | 1/20 (5.0%) | 3/30 (10.0%) | 2/3/3/4/3 | **3.00** | Compliant |
 | 7 | **Native UPI / in-app payment integration** | 63/982 (6.4%) | 2/20 (10.0%) | 1/30 (3.3%) | 4/3/3/1/2 | **2.65** | **Restricted / Out of Scope** |
+
+**Sensitivity Check (6 Weight Scenarios — see [opportunity_sensitivity_report.md](outputs/opportunity_sensitivity_report.md)):**
+- **`OPP1` (Trust in balance accuracy)** stays **#1** across **all 6 scenarios** (Default `4.45`, Equal `4.40`, Freq-Heavy `3.90`, Evidence-First `4.40`, Controllability `4.70`, Impact-First `4.75`).
+- **`OPP3` (H6) & `OPP4` (Payment recording)** swap at `#3`/`#4` under **Evidence-First** (`OPP4 → #3`, `OPP3 → #4`).
+- **`OPP7` (UPI Integration — Out of Scope)** jumps **`#7 → #2`** under **Frequency-Heavy (`50% F`)**, illustrating why raw mention frequency alone can mislead PM prioritisation.
 
 **Key Unbiased Finding:** Initial hypothesis **H6 (`3.65/5`) did NOT rank #1** on public feedback — **Trust in balance accuracy (`4.45/5`)** and **Balance clarity (`3.80/5`)** lead after removing paywall noise, and **intentional >7-day cycles** (`AS0500`, `AS0058`) must be separated from friction delays in primary interviews.
 
