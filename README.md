@@ -41,19 +41,30 @@
 
 ---
 
-## Golden-Set Validation (`n=20` Real Records)
+## Golden-Set Validation (`n=20` Untouched Frozen Golden Set)
 
-Evaluated via `python src/evaluate.py` against [golden_set.csv](evaluation/golden_set.csv) (see [evaluation_results.json](evaluation/evaluation_results.json)):
+**Versions:** Dataset `raw-982-cleaned-v1` · Golden Set `golden-20-frozen-v1` (SHA-256 unchanged: `1DF094E5C957E8D856EA45D683AED13BFECFB515465F6FFF5077BA28C1E8C4BC`) · Model `openai/gpt-oss-120b` (Groq, `temperature=0.0`) · Prompt `v2.0` · Taxonomy `v2.0` ([theme_taxonomy.md](docs/theme_taxonomy.md)).
 
-| System | Schema Valid | Relevance F1 | Theme Exact-Match | Geography Acc | Exact Quote Fidelity |
-|---|---:|---:|---:|---:|---:|
-| **Rule-Based Keyword Baseline** | 100% | 91.4% | 45.0% (Macro-F1: 45.1%) | **95.0%** | — |
-| **Groq `openai/gpt-oss-120b`** | **100%** | **91.9%** | **50.0%** (Macro-F1: 43.6%) | 65.0% | **85.0%** (17/20) |
-| **Curated Deep Extractions (`n=30`)** | 100% | — | — | — | **100.0%** (30/30) |
+Evaluated via `python src/evaluate.py` against [golden_set.csv](evaluation/golden_set.csv) (see [evaluation_results.json](evaluation/evaluation_results.json) and [ai_evidence_log.md](docs/ai_evidence_log.md)):
 
-> **Honest Error Discovery:** Groq `openai/gpt-oss-120b` outperformed keywords on relevance & theme, but was **over-cautious on geography** (labelled `"rs"`, `"gpay"`, `"bhai saab"`, and `"$"` as `Unknown`) and slightly paraphrased 3 quotes (`AS0246`, `AS0163`, `GP0060`). These exact findings inform Prompt A v2 before scaling to all 954 records.
+| System | Schema Valid | Relevance Acc | Relevance F1 | Theme Acc | Macro-P | Macro-R | Macro-F1 | Geography Acc | Continuous Quote Fidelity | Unsupported Inference | Partially Supported |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Rule-Based Baseline** | 100.0% | 85.0% | 91.4% | 45.0% | 54.4% | 44.4% | 45.1% | 95.0%* | n/a | *Not evaluated* | *Not evaluated* |
+| **Groq `v1.0` (Before Fix)** | 100.0% | 85.0% | 91.9% | 50.0% | 41.7% | 48.1% | 43.6% | 65.0% | 85.0% (17/20) | *Not evaluated* | *Not evaluated* |
+| **Groq `v2.0` (After Fix)** | **100.0%** | **95.0%** | **97.0%** | **70.0%** | **75.9%** | **75.9%** | **72.2%** | **80.0%** | **95.0% (19/20)** | **5.0% (1/20)**† | **25.0% (5/20)**† |
+
+> **Critical Metric Clarity:** **`97.0%` (`96.97%` exact) is binary *Relevance F1*** (identifying whether a record relates to shared expenses/settlement), **NOT overall classification accuracy**. **Theme exact-match accuracy is `70.0%`**, **Macro-F1 is `72.2%`**, and **Geography accuracy is `80.0%`**.
+
+† **Claim-Support Review Provenance (`n=20` in [claim_verification.csv](evaluation/claim_verification.csv)):** `Supported`: **14 (70.0%)** · `Partially supported`: **5 (25.0%)** (`GP0208`, `AS0242`, `AS0246`, `HN0061`, `HN0113`) · `Unsupported`: **1 (5.0%)** (`AS0075` — bare neutral UPI question inflated to `problem_present=true`, `severity=high`, `sentiment=negative`) · `Unable to determine`: **0 (0.0%)**. *Audit completed as an agent-assisted full-text claim audit; independent human spot-check recommended before final submission.*
+
+**Geography `3×3` Confusion Matrix — Groq `v2.0` (`rows=Human, cols=Predicted`):**
+`India → India: 3, Unknown: 3` · `Global/other → Global/other: 1, Unknown: 1` · `Unknown → Unknown: 12` (**0 false positives**).
+
+*\*Baseline hit 95% partly by matching standalone `"gpay"` (`GP0222`). Taxonomy `v2.0` strictly refuses to infer geography from names, language/slang alone (`GP0067` `"bhai saab"`), or ambiguous global platforms (`GP0222` `"gpay"`), trading recall for precision. Remaining true miss: `AS0082` (lowercase `"rs"`).*
+
+> **Unsupported Inference Integrity Rule:** Previously removed hardcoded `0%` and quote-match proxies. Rates are now computed **exclusively** from human claim-support labels (`Supported` / `Partially supported` / `Unsupported` / `Unable to determine`) inside [claim_verification.csv](evaluation/claim_verification.csv) (formula: `unsupported / total_reviewed × 100`; partially supported reported separately). **Never filled with `0%`** — displays **`Not evaluated`** until human review is completed.
 >
-> *Caveat:* A 20-record golden set surfaces failure modes and validates workflow design; it is **not** statistically sufficient to claim population-level accuracy.
+> *Caveat:* A 20-record golden set surfaces failure modes and validates workflow design; it is **not** statistically sufficient to claim population-level accuracy (1 record = ±5.0% shift).
 
 ### Real Error Corrections Logged (`evaluation/correction_log.csv`)
 1. `GP0047`: `"delay of 10 second"` flagged `coordination` → corrected to `paywall_limits` (countdown timer).

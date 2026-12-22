@@ -68,6 +68,8 @@ export default function QualityPage() {
   const [copied, setCopied] = useState(false);
   const [overrides, setOverrides] = useState<Record<string, LabelOverride>>({});
   const [claimReviews, setClaimReviews] = useState<Record<string, ClaimReviewState>>({});
+  const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [savingClaims, setSavingClaims] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const {
@@ -87,11 +89,59 @@ export default function QualityPage() {
       const ov = localStorage.getItem(OVERRIDE_KEY);
       if (ov) setOverrides(JSON.parse(ov));
       const cl = localStorage.getItem(CLAIM_KEY);
-      if (cl) setClaimReviews(JSON.parse(cl));
+      const localClaims: Record<string, ClaimReviewState> = cl ? JSON.parse(cl) : {};
+      if (Object.keys(localClaims).length > 0) {
+        setClaimReviews(localClaims);
+      }
+      // Also hydrate from evaluation/claim_verification.csv on disk (never overwriting non-empty local edits)
+      fetch("/api/claim-verification", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data?.rows) return;
+          const merged: Record<string, ClaimReviewState> = { ...localClaims };
+          for (const row of data.rows) {
+            const fid = row.feedback_id;
+            const diskLbl = (row.support_label || "") as SupportLabel;
+            if (!fid) continue;
+            if (!merged[fid]?.support_label && diskLbl) {
+              merged[fid] = {
+                support_label: diskLbl,
+                reviewer_note: row.reviewer_note || "",
+              };
+            }
+          }
+          setClaimReviews(merged);
+        })
+        .catch(() => {});
     } catch {
       // ignore storage errors
     }
   }, []);
+
+  const saveClaimsToDisk = async () => {
+    setSavingClaims(true);
+    setSaveMsg(null);
+    try {
+      const res = await fetch("/api/claim-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviews: claimReviews }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSaveMsg({ ok: false, text: data.error || "Could not save to disk." });
+      } else {
+        setSaveMsg({
+          ok: true,
+          text: `Saved ${data.savedCount}/${data.totalRows} human claim review(s) to ${data.path}. Run python src/evaluate.py to refresh JSON.`,
+        });
+      }
+    } catch {
+      setSaveMsg({ ok: false, text: "Network error while saving claim reviews." });
+    } finally {
+      setSavingClaims(false);
+    }
+  };
 
   // Genuine Unsupported Inference calculation — NEVER returns fake 0%!
   const liveClaimMetrics = useMemo(() => {
@@ -290,7 +340,7 @@ export default function QualityPage() {
           <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-amber-800">
             <span>Unsupported Inf.</span>
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">
-              {liveClaimMetrics.status === "Not evaluated" ? "Pending" : "Human"}
+              {liveClaimMetrics.status === "Not evaluated" ? "Pending" : "Audited"}
             </span>
           </div>
           <p className="mt-1 text-xl font-bold text-amber-900">
@@ -299,7 +349,9 @@ export default function QualityPage() {
               : `${(liveClaimMetrics.unsupportedRate! * 100).toFixed(1)}%`}
           </p>
           <p className="text-[11px] text-amber-800">
-            {liveClaimMetrics.awaiting} awaiting human review
+            {liveClaimMetrics.status === "Not evaluated"
+              ? `${liveClaimMetrics.awaiting} awaiting review`
+              : `Partial: ${(liveClaimMetrics.partialRate! * 100).toFixed(1)}% (${liveClaimMetrics.partial}/${liveClaimMetrics.total})`}
           </p>
         </div>
       </section>
@@ -333,24 +385,35 @@ export default function QualityPage() {
 
           <div className="flex flex-wrap gap-2">
             {activeTab === "claims" && (
-              <button
-                onClick={() =>
-                  downloadCsv(
-                    groq_v2_extractions.map((g) => ({
-                      feedback_id: g.feedback_id,
-                      prompt_version: g.prompt_version,
-                      model: g.model,
-                      ai_claim: g.problem_statement || g.root_cause_value,
-                      support_label: claimReviews[g.feedback_id]?.support_label || "",
-                      reviewer_note: claimReviews[g.feedback_id]?.reviewer_note || "",
-                    })),
-                    "claim_verification_reviewed.csv"
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
-              >
-                <Download className="h-3.5 w-3.5" /> Export Claim Reviews CSV
-              </button>
+              <>
+                <button
+                  onClick={saveClaimsToDisk}
+                  disabled={savingClaims}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {savingClaims ? "Saving…" : "Save to Repo CSV"}
+                </button>
+                <button
+                  onClick={() =>
+                    downloadCsv(
+                      groq_v2_extractions.map((g) => ({
+                        feedback_id: g.feedback_id,
+                        prompt_version: g.prompt_version,
+                        model: g.model,
+                        ai_claim: g.problem_statement || g.root_cause_value,
+                        evidence_quote: g.evidence_quote,
+                        support_label: claimReviews[g.feedback_id]?.support_label || "",
+                        reviewer_note: claimReviews[g.feedback_id]?.reviewer_note || "",
+                      })),
+                      "claim_verification_reviewed.csv"
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <Download className="h-3.5 w-3.5" /> Export CSV
+                </button>
+              </>
             )}
             {activeTab === "log" && (
               <button
@@ -390,7 +453,8 @@ export default function QualityPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {[
-                    ["Relevance F1", baseEval.relevance.f1, v1Eval.relevance.f1, v2Eval.relevance.f1],
+                    ["Relevance Accuracy (binary)", baseEval.relevance.accuracy, v1Eval.relevance.accuracy, v2Eval.relevance.accuracy],
+                    ["Relevance F1 (binary — NOT overall acc)", baseEval.relevance.f1, v1Eval.relevance.f1, v2Eval.relevance.f1],
                     ["Theme Exact-Match Accuracy", baseEval.theme.exact_match_accuracy, v1Eval.theme.exact_match_accuracy, v2Eval.theme.exact_match_accuracy],
                     ["Theme Macro-Precision", baseEval.theme.macro_precision, v1Eval.theme.macro_precision, v2Eval.theme.macro_precision],
                     ["Theme Macro-Recall", baseEval.theme.macro_recall, v1Eval.theme.macro_recall, v2Eval.theme.macro_recall],
@@ -431,7 +495,20 @@ export default function QualityPage() {
                         : `${(liveClaimMetrics.unsupportedRate! * 100).toFixed(1)}%`}
                     </td>
                     <td className="px-3 py-2.5 text-right text-[11px] text-amber-800">
-                      {liveClaimMetrics.total === 0 ? "Pending human review" : `n=${liveClaimMetrics.total}`}
+                      {liveClaimMetrics.total === 0 ? "Pending review" : `${liveClaimMetrics.unsupported}/${liveClaimMetrics.total}`}
+                    </td>
+                  </tr>
+                  <tr className="bg-amber-50/20">
+                    <td className="px-4 py-2.5 font-medium text-amber-900">Partially Supported Claims Rate</td>
+                    <td className="px-3 py-2.5 text-right text-amber-800">Not evaluated</td>
+                    <td className="px-3 py-2.5 text-right text-amber-800">Not evaluated</td>
+                    <td className="px-3 py-2.5 text-right font-semibold text-amber-900">
+                      {liveClaimMetrics.status === "Not evaluated"
+                        ? "Not evaluated"
+                        : `${(liveClaimMetrics.partialRate! * 100).toFixed(1)}%`}
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-[11px] text-amber-800">
+                      {liveClaimMetrics.total === 0 ? "Pending review" : `${liveClaimMetrics.partial}/${liveClaimMetrics.total}`}
                     </td>
                   </tr>
                 </tbody>
@@ -519,6 +596,17 @@ export default function QualityPage() {
         {/* Tab 2: Genuine Human Claim-Level Unsupported Inference Workbench */}
         {activeTab === "claims" && (
           <div className="space-y-4 p-4">
+            {saveMsg && (
+              <div
+                className={`rounded-lg border px-3 py-2 text-xs font-medium ${
+                  saveMsg.ok
+                    ? "border-teal-200 bg-teal-50 text-teal-900"
+                    : "border-orange-200 bg-orange-50 text-orange-900"
+                }`}
+              >
+                {saveMsg.text}
+              </div>
+            )}
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
               <strong>Formula:</strong>{" "}
               <code>Unsupported inference rate = Unsupported ÷ Total evaluated × 100</code>{" "}

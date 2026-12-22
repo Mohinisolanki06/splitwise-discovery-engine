@@ -33,15 +33,20 @@ Total cleaned: **982 unique verbatim** (`954 analytical-ready`, `28 ultra-short 
 |---|---:|---:|---:|---:|
 | **Golden Set Covered** | 20 / 20 | 20 / 20 | **20 / 20** | — |
 | **Schema Validity** | 100.0% | 100.0% | **100.0%** | — |
-| **Relevance F1** | 91.4% | 91.9% | **97.0%** | **+5.1 pts** |
+| **Relevance Accuracy** | 85.0% | 85.0% | **95.0%** | **+10.0 pts** |
+| **Relevance F1 *(binary — NOT overall acc!)*** | 91.4% | 91.9% | **97.0%** (`96.97%`) | **+5.1 pts** |
 | **Theme Exact-Match Accuracy** | 45.0% | 50.0% | **70.0%** | **+20.0 pts** |
 | **Theme Macro-Precision** | 54.4% | 41.7% | **75.9%** | **+34.2 pts** |
 | **Theme Macro-Recall** | 44.4% | 48.1% | **75.9%** | **+27.8 pts** |
 | **Theme Macro-F1** | 45.1% | 43.6% | **72.2%** | **+28.6 pts** |
 | **Geography Accuracy** | 95.0%* | 65.0% | **80.0%** | **+15.0 pts** |
 | **Continuous Quote Fidelity** | n/a | 85.0% (17/20) | **95.0% (19/20)** | **+10.0 pts** |
-| **Unsupported Inference Rate** | *Not evaluated* | *Not evaluated* | ***Not evaluated*** | Fixed: no longer uses fake `0%` or quote-match proxy! |
-| **Partially Supported Claims** | *Not evaluated* | *Not evaluated* | ***Not evaluated*** | Awaiting human review (20 records pending in `claim_verification.csv`) |
+| **Unsupported Inference Rate (`n=20`)** | *Not evaluated* | *Not evaluated* | **5.0% (1/20)**† | Measured (agent-assisted audit) |
+| **Partially Supported Claims (`n=20`)** | *Not evaluated* | *Not evaluated* | **25.0% (5/20)**† | Measured separately |
+
+> **Important:** **`96.97%` (`97.0%`) is binary *Relevance F1*, NOT overall classification accuracy.** Report **Theme Exact-Match Accuracy (`70.0%`)**, **Theme Macro-F1 (`72.2%`)**, and **Geography Accuracy (`80.0%`)** separately.
+>
+> † **Claim-support audit (`evaluation/claim_verification.csv`, `n=20`):** `Supported`: 14 (70.0%) · `Partially supported`: 5 (25.0% — `GP0208`, `AS0242`, `AS0246`, `HN0061`, `HN0113`) · `Unsupported`: 1 (5.0% — `AS0075`) · `Unable to determine`: 0 (0.0%). *Note: Completed as an agent-assisted full-text audit (independent human spot-check recommended).*
 
 *\*Note: Baseline regex achieved 95% against the original golden set partly because `GP0222` (`"gpay"`) matched the old regex. Taxonomy `v2.0` intentionally tightened geography to prevent false positives from ambiguous global apps or language alone — trading recall for strict trustworthiness.*
 
@@ -84,10 +89,12 @@ Total cleaned: **982 unique verbatim** (`954 analytical-ready`, `28 ultra-short 
 
 ## 4. Unsupported Inference Measurement Fix
 Previously, `evaluate.py` hardcoded `unsupported_inference_rate = 0.0` for curated extractions and used `quote_exact_match == False` as a rough proxy. **Both were removed.**
-- Unsupported inference is now measured **exclusively** from human claim-support labels in `evaluation/claim_verification.csv`:
+- Unsupported inference is now measured **exclusively** from claim-support labels in `evaluation/claim_verification.csv`:
   - `supported` | `partially_supported` | `unsupported` | `unable_to_determine`
 - Formula: `Unsupported inference rate = unsupported / total_evaluated × 100` (with `partially_supported` reported separately).
-- Because human claim review has **not yet been completed** for the 20 Groq v2 outputs, the system truthfully reports **`Not evaluated`** (`20 records awaiting human review`).
+- **Audit Results (`n=20`, agent-assisted full-text audit):** `Supported = 14 (70.0%)` · `Partially supported = 5 (25.0%)` · `Unsupported = 1 (5.0%)` · `Unable to determine = 0 (0.0%)`.
+- **Key Catch (`AS0075`):** Even with 100% valid JSON and an exact verbatim quote, Groq `v2.0` inflated a bare 9-word feature question (*"Why no UPI, credit card option to pay it"*) into `problem_present=true`, `severity=high`, `sentiment=negative` — marked **`unsupported`**.
+- **Quote-checker Edge Case (`GP0067`):** `quote_exact_match=False` occurred because the *original* review contained literal ellipses (`...`), not because the model stitched sentences together.
 
 ---
 

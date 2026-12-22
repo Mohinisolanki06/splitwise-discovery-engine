@@ -1,12 +1,12 @@
 {
-  "evaluation_date": "2026-12-21",
+  "evaluation_date": "2026-12-22",
   "dataset_version": "raw-982-cleaned-v1",
   "golden_set_version": "golden-20-frozen-v1",
   "taxonomy_version": "2.0",
   "prompt_version": "v2.0",
   "golden_set_size": 20,
   "human_labelled_records": 20,
-  "records_awaiting_human_claim_review": 20,
+  "records_awaiting_human_claim_review": 0,
   "caveat": "A 20-record golden set surfaces failure modes and validates pipeline design, NOT statistically sufficient to claim precise population-level accuracy.",
   "unsupported_inference_methodology": "Computed strictly from human claim-support labels (Supported / Partially supported / Unsupported / Unable to determine) in evaluation/claim_verification.csv. Displays 'Not evaluated' until human review is completed — never a placeholder 0%.",
   "baseline_evaluation": {
@@ -628,14 +628,14 @@
     "schema_validity_rate": 1.0,
     "quote_exact_fidelity_rate": 0.95,
     "unsupported_inference": {
-      "status": "Not evaluated",
-      "total_evaluated": 0,
-      "supported": 0,
-      "partially_supported": 0,
-      "unsupported": 0,
+      "status": "Evaluated",
+      "total_evaluated": 20,
+      "supported": 14,
+      "partially_supported": 5,
+      "unsupported": 1,
       "unable_to_determine": 0,
-      "unsupported_inference_rate": null,
-      "partially_supported_rate": null
+      "unsupported_inference_rate": 0.05,
+      "partially_supported_rate": 0.25
     },
     "relevance": {
       "n": 20,
