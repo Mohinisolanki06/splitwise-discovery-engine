@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from schema import strip_obvious_pii
+from taxonomy import classify_geography_strict
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW_IN = ROOT / "data" / "raw" / "all_raw_feedback.csv"
@@ -206,6 +207,7 @@ def main(argv: list[str] | None = None) -> None:
         m_sf = re.search(r"storefront=([a-z]{2})", sd)
         storefront = m_sf.group(1) if m_sf else ""
         lang = detect_language(combined)
+        strict_geo, strict_ev = classify_geography_strict(combined)
 
         kept.append({
             "feedback_id": row["feedback_id"],
@@ -219,8 +221,8 @@ def main(argv: list[str] | None = None) -> None:
             "word_count": len(words),
             "rating": row.get("rating") or "",
             "app_version": row.get("app_version") or "",
-            "country": row.get("country") or "Unknown",
-            "geography_evidence": row.get("geography_evidence") or "",
+            "country": strict_geo,
+            "geography_evidence": strict_ev,
             "language": lang,
             "public_url": row.get("public_url") or "",
             "collection_method": row.get("collection_method") or "",
@@ -258,6 +260,7 @@ def main(argv: list[str] | None = None) -> None:
         "pii_additional_redactions": pii_redacted_records,
         "by_source": dict(by_source),
         "by_language": dict(by_lang),
+        "geography_rules_version": "2.0-strict",
         "by_country": dict(by_country),
         "dropped_samples": dropped_samples[:30],
     }

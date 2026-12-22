@@ -1,7 +1,8 @@
 {
   "cleaning_report": {
-    "cleaned_at": "2026-12-21",
+    "cleaned_at": "2026-12-22",
     "input_file": "data\\raw\\all_raw_feedback.csv",
+    "input_mode": "raw",
     "output_file": "data\\cleaned\\cleaned_feedback.csv",
     "input_records": 982,
     "output_unique_records": 982,
@@ -24,10 +25,11 @@
       "en": 977,
       "en_hinglish": 5
     },
+    "geography_rules_version": "2.0-strict",
     "by_country": {
-      "Unknown": 897,
-      "India": 29,
-      "Global/other": 56
+      "Unknown": 880,
+      "Global/other": 76,
+      "India": 26
     },
     "dropped_samples": []
   },

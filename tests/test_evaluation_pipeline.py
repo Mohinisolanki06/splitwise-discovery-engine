@@ -275,6 +275,26 @@ class TestCoordinationPaywallExclusion(unittest.TestCase):
             self.assertEqual(chosen, fb)
             self.assertEqual(mode, "committed_redacted_fallback")
 
+    def test_cleaned_feedback_matches_v2_geography_everywhere(self):
+        import csv
+        import json
+        from collections import Counter
+        root = Path(__file__).resolve().parent.parent
+        with (root / "data/cleaned/cleaned_feedback.csv").open(encoding="utf-8") as f:
+            cl_rows = list(csv.DictReader(f))
+        cl_rep = json.loads((root / "data/cleaned/cleaning_report.json").read_text(encoding="utf-8"))
+        dash = json.loads((root / "web/src/data/dashboard_data.json").read_text(encoding="utf-8"))
+        geo = json.loads((root / "outputs/geography_stratified_report.json").read_text(encoding="utf-8"))
+
+        cl_geo = Counter(r["country"] for r in cl_rows)
+        dash_geo = Counter(r["country"] for r in dash["records"])
+        self.assertEqual(cl_geo, dash_geo, "cleaned_feedback.csv and dashboard_data.json geography must match")
+        self.assertEqual(cl_rep["by_country"], dict(cl_geo))
+        self.assertEqual(cl_rep["geography_rules_version"], "2.0-strict")
+        self.assertEqual(cl_geo["India"], geo["cohorts"]["India"]["count"])
+        self.assertEqual(cl_geo["Global/other"], geo["cohorts"]["Global/other"]["count"])
+        self.assertEqual(cl_geo["Unknown"], geo["cohorts"]["Unknown"]["count"])
+
 
 if __name__ == "__main__":
     unittest.main()

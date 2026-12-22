@@ -24,10 +24,11 @@
     "en": 977,
     "en_hinglish": 5
   },
+  "geography_rules_version": "2.0-strict",
   "by_country": {
-    "Unknown": 897,
-    "India": 29,
-    "Global/other": 56
+    "Unknown": 880,
+    "Global/other": 76,
+    "India": 26
   },
   "dropped_samples": []
 }

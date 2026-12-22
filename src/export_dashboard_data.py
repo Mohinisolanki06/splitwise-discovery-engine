@@ -15,11 +15,16 @@ import csv
 import datetime as dt
 import json
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from taxonomy import classify_geography_strict
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW_MASTER = ROOT / "data" / "raw" / "all_raw_feedback.csv"
+CLEAN_MASTER = ROOT / "data" / "cleaned" / "cleaned_feedback.csv"
 REDDIT_NOTES = ROOT / "data" / "raw" / "reddit_search_synthesis_notes.csv"
 COLLECTION_LOG = ROOT / "data" / "raw" / "collection_log.txt"
 OUT_JSON = ROOT / "web" / "src" / "data" / "dashboard_data.json"
@@ -172,11 +177,13 @@ def extract_relevance(themes: list[str], combined: str) -> str:
 
 def main() -> None:
     records: list[dict] = []
-    with RAW_MASTER.open("r", encoding="utf-8", newline="") as f:
+    source_csv = RAW_MASTER if RAW_MASTER.exists() else CLEAN_MASTER
+    with source_csv.open("r", encoding="utf-8", newline="") as f:
         for row in csv.DictReader(f):
             title = (row.get("title") or "").strip()
-            text = (row.get("review_text") or "").strip()
+            text = (row.get("review_text") if row.get("review_text") is not None else row.get("review_text_clean") or "").strip()
             combined = f"{title} {text}".strip()
+            strict_geo, strict_ev = classify_geography_strict(combined)
             themes = extract_themes(combined)
             segments = extract_segments(combined)
             rating = (row.get("rating") or "").strip()
@@ -201,8 +208,9 @@ def main() -> None:
                     "text": text,
                     "rating": int(rating) if rating.isdigit() else None,
                     "app_version": row.get("app_version") or "",
-                    "country": row["country"],
-                    "geography_evidence": row["geography_evidence"],
+                    "country_v1_ingestion": row.get("country") or "Unknown",
+                    "country": strict_geo,
+                    "geography_evidence": strict_ev,
                     "public_url": row["public_url"],
                     "collection_method": row["collection_method"],
                     # Preliminary rule-based fields (transparently tagged)
