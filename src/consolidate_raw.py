@@ -29,8 +29,11 @@ VERBATIM_FILES = [
     "app_store_reviews.csv",
     "public_forums_hn.csv",
     "reddit_discussions.csv",
+    "reddit_manual_import_template.csv",
     "youtube_comments.csv",
+    "youtube_manual_import_template.csv",
     "public_blogs_manual.csv",
+    "public_blogs_manual_template.csv",
 ]
 
 
