@@ -252,10 +252,20 @@ class TestCoordinationPaywallExclusion(unittest.TestCase):
                 self.assertIn(dim, sj)
                 self.assertGreater(len(sj[dim]["evidence_ids"]), 0)
                 self.assertGreater(len(sj[dim]["reason"]), 15)
+            for dim in ("S", "M", "C", "E"):
+                self.assertIn("JUDGEMENT", sj[dim]["judgement_label"])
+            self.assertEqual(item["F_basis"], "programmatic_precision_adjusted_llm")
+            expected_adj = round(item["groq_v2_ai_hits"] * item["groq_v2_measured_precision"], 2)
+            self.assertAlmostEqual(item["groq_v2_adjusted_hits"], expected_adj, places=2)
         sens = opp["sensitivity_analysis"]
         self.assertEqual(len(sens["scenarios"]), 6)
-        self.assertTrue(sens["top_1_consistent_across_all"])
-        self.assertEqual(sens["unique_top_1_ids"], ["OPP1"])
+        self.assertFalse(sens["top_1_consistent_across_all"])
+        self.assertEqual(sens["unique_top_1_ids"], ["OPP1", "OPP4"])
+        self.assertEqual(sens["score_perturbation_oat"]["total_tests"], 64)
+        self.assertFalse(sens["score_perturbation_oat"]["top_1_changes"])
+        self.assertEqual(sens["score_perturbation_pairwise"]["total_tests"], 140)
+        self.assertTrue(sens["score_perturbation_pairwise"]["top_1_changes"])
+        self.assertIn("OPP4", sens["plain_verdict"])
 
     def test_clean_pipeline_fresh_clone_fallback_and_env_example(self):
         import tempfile

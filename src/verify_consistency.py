@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from evaluate import binary_metrics, multiclass_theme_metrics
-from generate_opportunity_report import freq_score_from_clean_hits
+from generate_opportunity_report import freq_score_from_adjusted_llm_pct
 from taxonomy import classify_geography_strict, compute_unsupported_inference_metrics
 
 
@@ -113,12 +113,16 @@ def main() -> None:
     check(opp_out == opp_web, "outputs/opportunity_report.json matches web copy")
 
     weights = opp_out["weights"]
+    per_class = ev["groq_v2_after"]["theme"]["per_class"]
     for opp in opp_out["opportunities"]:
         tk = opp["theme_key"]
         kw_ids = {r["id"] for r in dash_recs if tk in r["themes"] and not (tk == "coordination" and r["id"] in paywall_ids)}
         ai_hits = sum(1 for g in groq_v2 if g.get("theme") == tk)
+        prec = float(per_class.get(tk, {}).get("precision", 0.0))
+        adj_hits = round(ai_hits * prec, 2)
+        adj_pct = round(adj_hits / len(groq_v2) * 100, 1) if groq_v2 else 0.0
         hu_hits = sum(1 for c in curated if c["theme"] == tk)
-        exp_f = freq_score_from_clean_hits(len(kw_ids))
+        exp_f = freq_score_from_adjusted_llm_pct(adj_pct)
         exp_score = round(
             exp_f * weights["F"] + opp["S"] * weights["S"] + opp["M"] * weights["M"]
             + opp["C"] * weights["C"] + opp["E"] * weights["E"],
@@ -129,13 +133,17 @@ def main() -> None:
             and opp["keyword_denominator"] == len(dash_recs)
             and opp["groq_v2_ai_hits"] == ai_hits
             and opp["groq_v2_denominator"] == len(groq_v2)
+            and abs(opp["groq_v2_adjusted_hits"] - adj_hits) < 1e-9
             and opp["human_verified_hits"] == hu_hits
             and opp["human_verified_denominator"] == len(curated)
             and opp["F"] == exp_f
             and abs(opp["weighted_score_out_of_5"] - exp_score) < 1e-9
         )
-        check(ok, f"{opp['opportunity_id']} ({tk}): kw={len(kw_ids)}/{len(dash_recs)}, ai={ai_hits}/{len(groq_v2)}, curated={hu_hits}/{len(curated)}, F={exp_f}, score={exp_score:.2f}")
+        check(ok, f"{opp['opportunity_id']} ({tk}): llm={ai_hits}/{len(groq_v2)}×{prec*100:.0f}%={adj_hits:.2f}, kw={len(kw_ids)}/{len(dash_recs)}, curated={hu_hits}/{len(curated)}, F={exp_f}, score={exp_score:.2f}")
     check(f"{len(coord_ids)}/{n_clean}" in readme, f"README matches computed coordination ({len(coord_ids)}/{n_clean})")
+    sens = opp_out["sensitivity_analysis"]
+    check(sens["score_perturbation_oat"]["total_tests"] > 0 and sens["score_perturbation_pairwise"]["total_tests"] > 0 and "plain_verdict" in sens,
+          f"Sensitivity includes OAT ({sens['score_perturbation_oat']['total_tests']}) + pairwise ({sens['score_perturbation_pairwise']['total_tests']}) ±1 tests")
 
     # 4. Golden-set & Claim-Support metrics (independently recomputed!)
     print("=== 4. Golden-Set Evaluation & Claim-Support Audit (Recomputed) ===")

@@ -7,21 +7,21 @@
     "E": 0.15
   },
   "scoring_provenance": {
-    "frequency_F": "Programmatic — computed deterministically from cleaned unique keyword hits (n=982; paywall excluded from coordination).",
-    "other_dimensions_SMCE": "Initial structured PM judgement drafted with AI assistance (agent-assisted draft; independent Fellow / stakeholder calibration recommended before final grading). Not blind multi-rater scored.",
+    "frequency_F": "Programmatic — computed from Groq v2.0 LLM counts adjusted by measured per-class precision (hits × precision / n_llm). NOTE: Currently n=20 golden-set records (exact in-sample TP count, NOT corpus-scale out-of-sample prevalence until full 954-record Groq v2.0 batch runs).",
+    "other_dimensions_SMCE": "JUDGEMENT — Initial structured PM judgement drafted with AI assistance (agent-assisted draft; independent Fellow / stakeholder calibration pending). Not blind multi-rater scored.",
     "score_interpretation": "Weighted scores (e.g., 4.45/5) are structured prioritisation judgements — NOT objectively measured probabilities of success or proven causal impact.",
     "rubric_doc": "docs/opportunity_scoring_rubric.md"
   },
   "scoring_rubric": {
     "F": {
-      "name": "Frequency (programmatic, unique keyword IDs out of n=982)",
+      "name": "Frequency (programmatic, precision-adjusted LLM share: hits × precision / n_llm)",
       "method": "programmatic",
       "levels": {
-        "5": ">=100 unique IDs (>=10.2% of n=982) — none of the 7 settlement opps reach 5 after isolating paywall_limits.",
-        "4": "50-99 unique IDs (5.1%-10.1% of n=982).",
-        "3": "20-49 unique IDs (2.0%-5.0% of n=982).",
-        "2": "10-19 unique IDs (1.0%-1.9% of n=982).",
-        "1": "<10 unique IDs (<1.0% of n=982)."
+        "5": ">=20.0% precision-adjusted LLM share (currently n=20; scales automatically to n=954).",
+        "4": "15.0%–19.9% precision-adjusted LLM share.",
+        "3": "10.0%–14.9% precision-adjusted LLM share.",
+        "2": "5.0%–9.9% precision-adjusted LLM share.",
+        "1": "<5.0% precision-adjusted LLM share."
       }
     },
     "S": {
@@ -70,7 +70,7 @@
     }
   },
   "cleaning_note": "Generic timer/billing/expiry words removed from coordination regex; all records tagged paywall_limits are strictly excluded from coordination counts.",
-  "frequency_scoring_rule": "Hits>=100: F=5 | 50-99: F=4 | 20-49: F=3 | 10-19: F=2 | <10: F=1 (unique IDs out of n=982)",
+  "frequency_scoring_rule": "Precision-adjusted Groq v2.0 LLM share (hits × measured_precision / n_llm): >=20%: F=5 | >=15%: F=4 | >=10%: F=3 | >=5%: F=2 | <5%: F=1",
   "denominator_corpus": 982,
   "denominator_groq_v2": 20,
   "denominator_curated": 30,
@@ -101,11 +101,11 @@
             "rank": 1
           },
           {
-            "opportunity_id": "OPP2",
-            "potential_opportunity": "Balance clarity & 'your share' label confusion",
-            "theme_key": "balance_clarity",
-            "score": 3.8,
-            "human_verified_hits": 6,
+            "opportunity_id": "OPP4",
+            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+            "theme_key": "payment_recording",
+            "score": 4.0,
+            "human_verified_hits": 5,
             "constraint_status": "Compliant",
             "rank": 2
           },
@@ -113,17 +113,17 @@
             "opportunity_id": "OPP3",
             "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
             "theme_key": "settlement_responsibility",
-            "score": 3.65,
+            "score": 3.85,
             "human_verified_hits": 2,
             "constraint_status": "Compliant",
             "rank": 3
           },
           {
-            "opportunity_id": "OPP4",
-            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-            "theme_key": "payment_recording",
-            "score": 3.4,
-            "human_verified_hits": 5,
+            "opportunity_id": "OPP2",
+            "potential_opportunity": "Balance clarity & 'your share' label confusion",
+            "theme_key": "balance_clarity",
+            "score": 3.8,
+            "human_verified_hits": 6,
             "constraint_status": "Compliant",
             "rank": 4
           },
@@ -131,7 +131,7 @@
             "opportunity_id": "OPP5",
             "potential_opportunity": "Coordination & social awkwardness (non-automated)",
             "theme_key": "coordination",
-            "score": 3.05,
+            "score": 3.25,
             "human_verified_hits": 2,
             "constraint_status": "Compliant (no auto-nudges)",
             "rank": 5
@@ -149,7 +149,7 @@
             "opportunity_id": "OPP7",
             "potential_opportunity": "Native UPI / in-app payment integration",
             "theme_key": "payment_friction",
-            "score": 2.65,
+            "score": 2.25,
             "human_verified_hits": 1,
             "constraint_status": "Restricted / Out of Scope",
             "rank": 7
@@ -180,31 +180,40 @@
             "rank": 1
           },
           {
+            "opportunity_id": "OPP4",
+            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+            "theme_key": "payment_recording",
+            "score": 4.0,
+            "human_verified_hits": 5,
+            "constraint_status": "Compliant",
+            "rank": 2
+          },
+          {
             "opportunity_id": "OPP2",
             "potential_opportunity": "Balance clarity & 'your share' label confusion",
             "theme_key": "balance_clarity",
             "score": 3.8,
             "human_verified_hits": 6,
             "constraint_status": "Compliant",
-            "rank": 2
+            "rank": 3
           },
           {
             "opportunity_id": "OPP3",
             "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
             "theme_key": "settlement_responsibility",
-            "score": 3.6,
+            "score": 3.8,
             "human_verified_hits": 2,
             "constraint_status": "Compliant",
-            "rank": 3
+            "rank": 4
           },
           {
-            "opportunity_id": "OPP4",
-            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-            "theme_key": "payment_recording",
-            "score": 3.4,
-            "human_verified_hits": 5,
-            "constraint_status": "Compliant",
-            "rank": 4
+            "opportunity_id": "OPP5",
+            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
+            "theme_key": "coordination",
+            "score": 3.2,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant (no auto-nudges)",
+            "rank": 5
           },
           {
             "opportunity_id": "OPP6",
@@ -213,22 +222,13 @@
             "score": 3.0,
             "human_verified_hits": 3,
             "constraint_status": "Compliant",
-            "rank": 5
-          },
-          {
-            "opportunity_id": "OPP5",
-            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
-            "theme_key": "coordination",
-            "score": 3.0,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant (no auto-nudges)",
             "rank": 6
           },
           {
             "opportunity_id": "OPP7",
             "potential_opportunity": "Native UPI / in-app payment integration",
             "theme_key": "payment_friction",
-            "score": 2.6,
+            "score": 2.2,
             "human_verified_hits": 1,
             "constraint_status": "Restricted / Out of Scope",
             "rank": 7
@@ -245,10 +245,19 @@
           "C": 0.1,
           "E": 0.1
         },
-        "top_1_id": "OPP1",
-        "top_1_name": "Trust in balance accuracy & reconciliation",
-        "top_1_score": 3.9,
+        "top_1_id": "OPP4",
+        "top_1_name": "Payment recording gaps (external / partial / bundled)",
+        "top_1_score": 4.0,
         "ranking": [
+          {
+            "opportunity_id": "OPP4",
+            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+            "theme_key": "payment_recording",
+            "score": 4.0,
+            "human_verified_hits": 5,
+            "constraint_status": "Compliant",
+            "rank": 1
+          },
           {
             "opportunity_id": "OPP1",
             "potential_opportunity": "Trust in balance accuracy & reconciliation",
@@ -256,16 +265,16 @@
             "score": 3.9,
             "human_verified_hits": 4,
             "constraint_status": "Compliant",
-            "rank": 1
+            "rank": 2
           },
           {
-            "opportunity_id": "OPP7",
-            "potential_opportunity": "Native UPI / in-app payment integration",
-            "theme_key": "payment_friction",
-            "score": 3.2,
-            "human_verified_hits": 1,
-            "constraint_status": "Restricted / Out of Scope",
-            "rank": 2
+            "opportunity_id": "OPP3",
+            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
+            "theme_key": "settlement_responsibility",
+            "score": 3.5,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant",
+            "rank": 3
           },
           {
             "opportunity_id": "OPP2",
@@ -274,16 +283,16 @@
             "score": 3.1,
             "human_verified_hits": 6,
             "constraint_status": "Compliant",
-            "rank": 3
+            "rank": 4
           },
           {
-            "opportunity_id": "OPP3",
-            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
-            "theme_key": "settlement_responsibility",
-            "score": 3.0,
+            "opportunity_id": "OPP5",
+            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
+            "theme_key": "coordination",
+            "score": 2.8,
             "human_verified_hits": 2,
-            "constraint_status": "Compliant",
-            "rank": 4
+            "constraint_status": "Compliant (no auto-nudges)",
+            "rank": 5
           },
           {
             "opportunity_id": "OPP6",
@@ -292,24 +301,15 @@
             "score": 2.6,
             "human_verified_hits": 3,
             "constraint_status": "Compliant",
-            "rank": 5
-          },
-          {
-            "opportunity_id": "OPP4",
-            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-            "theme_key": "payment_recording",
-            "score": 2.5,
-            "human_verified_hits": 5,
-            "constraint_status": "Compliant",
             "rank": 6
           },
           {
-            "opportunity_id": "OPP5",
-            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
-            "theme_key": "coordination",
-            "score": 2.3,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant (no auto-nudges)",
+            "opportunity_id": "OPP7",
+            "potential_opportunity": "Native UPI / in-app payment integration",
+            "theme_key": "payment_friction",
+            "score": 2.2,
+            "human_verified_hits": 1,
+            "constraint_status": "Restricted / Out of Scope",
             "rank": 7
           }
         ]
@@ -350,7 +350,7 @@
             "opportunity_id": "OPP4",
             "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
             "theme_key": "payment_recording",
-            "score": 3.7,
+            "score": 4.0,
             "human_verified_hits": 5,
             "constraint_status": "Compliant",
             "rank": 3
@@ -359,10 +359,19 @@
             "opportunity_id": "OPP3",
             "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
             "theme_key": "settlement_responsibility",
-            "score": 3.6,
+            "score": 3.7,
             "human_verified_hits": 2,
             "constraint_status": "Compliant",
             "rank": 4
+          },
+          {
+            "opportunity_id": "OPP5",
+            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
+            "theme_key": "coordination",
+            "score": 3.2,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant (no auto-nudges)",
+            "rank": 5
           },
           {
             "opportunity_id": "OPP6",
@@ -371,22 +380,13 @@
             "score": 3.1,
             "human_verified_hits": 3,
             "constraint_status": "Compliant",
-            "rank": 5
-          },
-          {
-            "opportunity_id": "OPP5",
-            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
-            "theme_key": "coordination",
-            "score": 3.1,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant (no auto-nudges)",
             "rank": 6
           },
           {
             "opportunity_id": "OPP7",
             "potential_opportunity": "Native UPI / in-app payment integration",
             "theme_key": "payment_friction",
-            "score": 2.3,
+            "score": 2.1,
             "human_verified_hits": 1,
             "constraint_status": "Restricted / Out of Scope",
             "rank": 7
@@ -429,7 +429,7 @@
             "opportunity_id": "OPP3",
             "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
             "theme_key": "settlement_responsibility",
-            "score": 4.15,
+            "score": 4.25,
             "human_verified_hits": 2,
             "constraint_status": "Compliant",
             "rank": 3
@@ -438,7 +438,7 @@
             "opportunity_id": "OPP4",
             "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
             "theme_key": "payment_recording",
-            "score": 3.7,
+            "score": 4.0,
             "human_verified_hits": 5,
             "constraint_status": "Compliant",
             "rank": 4
@@ -456,7 +456,7 @@
             "opportunity_id": "OPP5",
             "potential_opportunity": "Coordination & social awkwardness (non-automated)",
             "theme_key": "coordination",
-            "score": 3.15,
+            "score": 3.25,
             "human_verified_hits": 2,
             "constraint_status": "Compliant (no auto-nudges)",
             "rank": 6
@@ -465,7 +465,7 @@
             "opportunity_id": "OPP7",
             "potential_opportunity": "Native UPI / in-app payment integration",
             "theme_key": "payment_friction",
-            "score": 2.1,
+            "score": 1.9,
             "human_verified_hits": 1,
             "constraint_status": "Restricted / Out of Scope",
             "rank": 7
@@ -496,11 +496,11 @@
             "rank": 1
           },
           {
-            "opportunity_id": "OPP2",
-            "potential_opportunity": "Balance clarity & 'your share' label confusion",
-            "theme_key": "balance_clarity",
-            "score": 3.9,
-            "human_verified_hits": 6,
+            "opportunity_id": "OPP4",
+            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+            "theme_key": "payment_recording",
+            "score": 4.0,
+            "human_verified_hits": 5,
             "constraint_status": "Compliant",
             "rank": 2
           },
@@ -508,17 +508,17 @@
             "opportunity_id": "OPP3",
             "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
             "theme_key": "settlement_responsibility",
-            "score": 3.85,
+            "score": 3.95,
             "human_verified_hits": 2,
             "constraint_status": "Compliant",
             "rank": 3
           },
           {
-            "opportunity_id": "OPP4",
-            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-            "theme_key": "payment_recording",
-            "score": 3.7,
-            "human_verified_hits": 5,
+            "opportunity_id": "OPP2",
+            "potential_opportunity": "Balance clarity & 'your share' label confusion",
+            "theme_key": "balance_clarity",
+            "score": 3.9,
+            "human_verified_hits": 6,
             "constraint_status": "Compliant",
             "rank": 4
           },
@@ -526,7 +526,7 @@
             "opportunity_id": "OPP5",
             "potential_opportunity": "Coordination & social awkwardness (non-automated)",
             "theme_key": "coordination",
-            "score": 3.55,
+            "score": 3.65,
             "human_verified_hits": 2,
             "constraint_status": "Compliant (no auto-nudges)",
             "rank": 5
@@ -544,7 +544,7 @@
             "opportunity_id": "OPP7",
             "potential_opportunity": "Native UPI / in-app payment integration",
             "theme_key": "payment_friction",
-            "score": 2.85,
+            "score": 2.65,
             "human_verified_hits": 1,
             "constraint_status": "Restricted / Out of Scope",
             "rank": 7
@@ -557,29 +557,29 @@
         "opportunity_id": "OPP1",
         "potential_opportunity": "Trust in balance accuracy & reconciliation",
         "min_rank": 1,
-        "max_rank": 1,
-        "rank_spread": 0,
+        "max_rank": 2,
+        "rank_spread": 1,
         "ranks_by_scenario": {
           "default": 1,
           "equal": 1,
-          "freq_heavy": 1,
+          "freq_heavy": 2,
           "evidence_first": 1,
           "controllability_first": 1,
           "impact_first": 1
         }
       },
       {
-        "opportunity_id": "OPP2",
-        "potential_opportunity": "Balance clarity & 'your share' label confusion",
-        "min_rank": 2,
-        "max_rank": 3,
-        "rank_spread": 1,
+        "opportunity_id": "OPP4",
+        "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+        "min_rank": 1,
+        "max_rank": 4,
+        "rank_spread": 3,
         "ranks_by_scenario": {
           "default": 2,
           "equal": 2,
-          "freq_heavy": 3,
-          "evidence_first": 2,
-          "controllability_first": 2,
+          "freq_heavy": 1,
+          "evidence_first": 3,
+          "controllability_first": 4,
           "impact_first": 2
         }
       },
@@ -591,25 +591,25 @@
         "rank_spread": 1,
         "ranks_by_scenario": {
           "default": 3,
-          "equal": 3,
-          "freq_heavy": 4,
+          "equal": 4,
+          "freq_heavy": 3,
           "evidence_first": 4,
           "controllability_first": 3,
           "impact_first": 3
         }
       },
       {
-        "opportunity_id": "OPP4",
-        "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-        "min_rank": 3,
-        "max_rank": 6,
-        "rank_spread": 3,
+        "opportunity_id": "OPP2",
+        "potential_opportunity": "Balance clarity & 'your share' label confusion",
+        "min_rank": 2,
+        "max_rank": 4,
+        "rank_spread": 2,
         "ranks_by_scenario": {
           "default": 4,
-          "equal": 4,
-          "freq_heavy": 6,
-          "evidence_first": 3,
-          "controllability_first": 4,
+          "equal": 3,
+          "freq_heavy": 4,
+          "evidence_first": 2,
+          "controllability_first": 2,
           "impact_first": 4
         }
       },
@@ -617,13 +617,13 @@
         "opportunity_id": "OPP5",
         "potential_opportunity": "Coordination & social awkwardness (non-automated)",
         "min_rank": 5,
-        "max_rank": 7,
-        "rank_spread": 2,
+        "max_rank": 6,
+        "rank_spread": 1,
         "ranks_by_scenario": {
           "default": 5,
-          "equal": 6,
-          "freq_heavy": 7,
-          "evidence_first": 6,
+          "equal": 5,
+          "freq_heavy": 5,
+          "evidence_first": 5,
           "controllability_first": 6,
           "impact_first": 5
         }
@@ -636,9 +636,9 @@
         "rank_spread": 1,
         "ranks_by_scenario": {
           "default": 6,
-          "equal": 5,
-          "freq_heavy": 5,
-          "evidence_first": 5,
+          "equal": 6,
+          "freq_heavy": 6,
+          "evidence_first": 6,
           "controllability_first": 5,
           "impact_first": 6
         }
@@ -646,23 +646,138 @@
       {
         "opportunity_id": "OPP7",
         "potential_opportunity": "Native UPI / in-app payment integration",
-        "min_rank": 2,
+        "min_rank": 7,
         "max_rank": 7,
-        "rank_spread": 5,
+        "rank_spread": 0,
         "ranks_by_scenario": {
           "default": 7,
           "equal": 7,
-          "freq_heavy": 2,
+          "freq_heavy": 7,
           "evidence_first": 7,
           "controllability_first": 7,
           "impact_first": 7
         }
       }
     ],
-    "top_1_consistent_across_all": true,
+    "top_1_consistent_across_all": false,
     "unique_top_1_ids": [
-      "OPP1"
-    ]
+      "OPP1",
+      "OPP4"
+    ],
+    "score_perturbation_oat": {
+      "total_tests": 64,
+      "top_1_changes_count": 0,
+      "top_1_changes": false,
+      "flips": []
+    },
+    "score_perturbation_pairwise": {
+      "total_tests": 140,
+      "top_1_changes_count": 7,
+      "top_1_changes": true,
+      "flips": [
+        {
+          "change": "OPP1 F -1 (3->2) AND OPP4 M +1 (4->5)",
+          "new_top_1_id": "OPP4",
+          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
+          "new_top_1_score": 4.25,
+          "old_top_1_new_score": 4.25
+        },
+        {
+          "change": "OPP1 S -1 (5->4) AND OPP4 M +1 (4->5)",
+          "new_top_1_id": "OPP4",
+          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
+          "new_top_1_score": 4.25,
+          "old_top_1_new_score": 4.25
+        },
+        {
+          "change": "OPP1 M -1 (5->4) AND OPP4 F +1 (4->5)",
+          "new_top_1_id": "OPP4",
+          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
+          "new_top_1_score": 4.2,
+          "old_top_1_new_score": 4.2
+        },
+        {
+          "change": "OPP1 M -1 (5->4) AND OPP4 S +1 (4->5)",
+          "new_top_1_id": "OPP4",
+          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
+          "new_top_1_score": 4.2,
+          "old_top_1_new_score": 4.2
+        },
+        {
+          "change": "OPP1 M -1 (5->4) AND OPP4 M +1 (4->5)",
+          "new_top_1_id": "OPP4",
+          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
+          "new_top_1_score": 4.25,
+          "old_top_1_new_score": 4.2
+        },
+        {
+          "change": "OPP1 M -1 (5->4) AND OPP4 C +1 (4->5)",
+          "new_top_1_id": "OPP4",
+          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
+          "new_top_1_score": 4.2,
+          "old_top_1_new_score": 4.2
+        },
+        {
+          "change": "OPP1 C -1 (5->4) AND OPP4 M +1 (4->5)",
+          "new_top_1_id": "OPP4",
+          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
+          "new_top_1_score": 4.25,
+          "old_top_1_new_score": 4.25
+        }
+      ]
+    },
+    "score_ranges_all_pm1": [
+      {
+        "opportunity_id": "OPP1",
+        "potential_opportunity": "Trust in balance accuracy & reconciliation",
+        "base_score": 4.45,
+        "all_minus_1_score": 3.45,
+        "all_plus_1_score": 4.8
+      },
+      {
+        "opportunity_id": "OPP4",
+        "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+        "base_score": 4.0,
+        "all_minus_1_score": 3.0,
+        "all_plus_1_score": 5.0
+      },
+      {
+        "opportunity_id": "OPP3",
+        "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
+        "base_score": 3.85,
+        "all_minus_1_score": 2.85,
+        "all_plus_1_score": 4.65
+      },
+      {
+        "opportunity_id": "OPP2",
+        "potential_opportunity": "Balance clarity & 'your share' label confusion",
+        "base_score": 3.8,
+        "all_minus_1_score": 2.8,
+        "all_plus_1_score": 4.6
+      },
+      {
+        "opportunity_id": "OPP5",
+        "potential_opportunity": "Coordination & social awkwardness (non-automated)",
+        "base_score": 3.25,
+        "all_minus_1_score": 2.25,
+        "all_plus_1_score": 4.25
+      },
+      {
+        "opportunity_id": "OPP6",
+        "potential_opportunity": "Expense splitting fairness & entry complexity",
+        "base_score": 3.0,
+        "all_minus_1_score": 2.0,
+        "all_plus_1_score": 4.0
+      },
+      {
+        "opportunity_id": "OPP7",
+        "potential_opportunity": "Native UPI / in-app payment integration",
+        "base_score": 2.25,
+        "all_minus_1_score": 1.45,
+        "all_plus_1_score": 3.25
+      }
+    ],
+    "plain_verdict": "Does #1 (OPP1) change? YES under weight changes (5/6 keep OPP1 #1; flipped by: Frequency-Heavy -> OPP4 (4.00/5)); NO under single-score ±1 changes (0/64 OAT tests flip #1); YES under pairwise ±1 judgement shifts (7/140 combinations flip #1, e.g., OPP1 M -1 & OPP4 M +1 -> OPP4 wins 4.25 vs 4.20)."
   },
   "opportunities": [
     {
@@ -675,6 +790,9 @@
       "groq_v2_ai_hits": 4,
       "groq_v2_denominator": 20,
       "groq_v2_pct": 20.0,
+      "groq_v2_measured_precision": 0.5,
+      "groq_v2_adjusted_hits": 2.0,
+      "groq_v2_adjusted_pct": 10.0,
       "human_verified_hits": 4,
       "human_verified_denominator": 30,
       "human_verified_pct": 13.3,
@@ -690,6 +808,8 @@
       "M": 5,
       "C": 5,
       "E": 4,
+      "F_basis": "programmatic_precision_adjusted_llm",
+      "SMCE_basis": "structured_pm_judgement_agent_assisted",
       "weighted_score_out_of_5": 4.45,
       "validation_status": "Partially validated (needs primary interviews)",
       "supporting_ids": "GP0273, AS0082, AS0342, GP0064",
@@ -699,23 +819,19 @@
         "F": {
           "score": 3,
           "method": "programmatic",
+          "judgement_label": "Programmatic (precision-adjusted LLM count)",
           "evidence_ids": [
+            "GP0064",
+            "GP0222",
             "AS0082",
-            "AS0106",
-            "AS0154",
-            "AS0246",
-            "AS0362",
-            "AS0377",
-            "AS0386",
-            "AS0413",
-            "AS0444",
-            "AS0505"
+            "AS0246"
           ],
-          "reason": "Deterministic bucket from 26/982 (2.6%) cleaned unique keyword IDs (paywall_limits excluded from coordination)."
+          "reason": "Groq v2.0 raw hits=4/20 (20.0%) × measured per-class precision 50.0% = 2.00/20 (10.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
         },
         "S": {
           "score": 5,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "GP0273",
             "AS0082",
@@ -727,6 +843,7 @@
         "M": {
           "score": 5,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0082",
             "GP0273",
@@ -737,6 +854,7 @@
         "C": {
           "score": 5,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0082",
             "AS0342",
@@ -747,6 +865,7 @@
         "E": {
           "score": 4,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "GP0273",
             "AS0082",
@@ -754,6 +873,193 @@
             "AS0342"
           ],
           "reason": "Rubric tier 4 (NOT 5): corroborated across all 3 pools (26/982 clean keyword, 4/20 Groq v2, 4/30 curated), including 1 strict-India hit (AS0082). Capped at 4 until primary interviews confirm causal impact."
+        }
+      }
+    },
+    {
+      "opportunity_id": "OPP4",
+      "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+      "theme_key": "payment_recording",
+      "keyword_clean_unique_ids": 5,
+      "keyword_denominator": 982,
+      "keyword_pct": 0.5,
+      "groq_v2_ai_hits": 3,
+      "groq_v2_denominator": 20,
+      "groq_v2_pct": 15.0,
+      "groq_v2_measured_precision": 1.0,
+      "groq_v2_adjusted_hits": 3.0,
+      "groq_v2_adjusted_pct": 15.0,
+      "human_verified_hits": 5,
+      "human_verified_denominator": 30,
+      "human_verified_pct": 16.7,
+      "human_india_count": 0,
+      "severity_high": 0,
+      "severity_medium": 4,
+      "severity_low": 1,
+      "metric_relevance": "High (paid in real life, open in app)",
+      "controllability": "High — pure recording UX, zero money movement",
+      "constraint_status": "Compliant",
+      "F": 4,
+      "S": 4,
+      "M": 4,
+      "C": 4,
+      "E": 4,
+      "F_basis": "programmatic_precision_adjusted_llm",
+      "SMCE_basis": "structured_pm_judgement_agent_assisted",
+      "weighted_score_out_of_5": 4.0,
+      "validation_status": "Partially validated (needs primary interviews)",
+      "supporting_ids": "GP0005, GP0224, GP0265, HN0061, AS0322",
+      "sample_keyword_ids": "GP0005, GP0224, HN0038, HN0105, HN0108",
+      "rationale": "External UPI/Venmo/cash settlements stay open when Record a payment is hard to find (GP0224) or partial/bundled paybacks lack a clean flow (GP0005, GP0265, HN0061).",
+      "score_justifications": {
+        "F": {
+          "score": 4,
+          "method": "programmatic",
+          "judgement_label": "Programmatic (precision-adjusted LLM count)",
+          "evidence_ids": [
+            "GP0005",
+            "GP0224",
+            "HN0061"
+          ],
+          "reason": "Groq v2.0 raw hits=3/20 (15.0%) × measured per-class precision 100.0% = 3.00/20 (15.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
+        },
+        "S": {
+          "score": 4,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "GP0005",
+            "GP0224",
+            "GP0265",
+            "HN0061",
+            "AS0322"
+          ],
+          "reason": "Rubric tier 4: 4 medium-severity + 1 low-severity friction cases where real-world payments fail to map cleanly into Splitwise balances."
+        },
+        "M": {
+          "score": 4,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "GP0224",
+            "GP0265",
+            "HN0061"
+          ],
+          "reason": "Judgement 4 (hypothesis): directly causes 'settled in real life, still open in Splitwise' — hurting measured 7-day full settlement rate."
+        },
+        "C": {
+          "score": 4,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "GP0005",
+            "GP0224",
+            "GP0265"
+          ],
+          "reason": "Rubric tier 4 (not 5): pure recording UX with zero money movement, though partial/item-level reconciliation adds edge-case state complexity."
+        },
+        "E": {
+          "score": 4,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "GP0005",
+            "GP0224",
+            "GP0265",
+            "HN0061",
+            "AS0322"
+          ],
+          "reason": "Rubric tier 4: 5/30 curated reads and 3/20 Groq v2 hits across Play Store, App Store, and HN; caveat is low keyword hits (5/982) due to phrasing variety."
+        }
+      }
+    },
+    {
+      "opportunity_id": "OPP3",
+      "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
+      "theme_key": "settlement_responsibility",
+      "keyword_clean_unique_ids": 18,
+      "keyword_denominator": 982,
+      "keyword_pct": 1.8,
+      "groq_v2_ai_hits": 2,
+      "groq_v2_denominator": 20,
+      "groq_v2_pct": 10.0,
+      "groq_v2_measured_precision": 1.0,
+      "groq_v2_adjusted_hits": 2.0,
+      "groq_v2_adjusted_pct": 10.0,
+      "human_verified_hits": 2,
+      "human_verified_denominator": 30,
+      "human_verified_pct": 6.7,
+      "human_india_count": 0,
+      "severity_high": 1,
+      "severity_medium": 0,
+      "severity_low": 1,
+      "metric_relevance": "Potentially high (must verify delay link)",
+      "controllability": "High — transparent explanation layer, no payments",
+      "constraint_status": "Compliant",
+      "F": 3,
+      "S": 4,
+      "M": 4,
+      "C": 5,
+      "E": 3,
+      "F_basis": "programmatic_precision_adjusted_llm",
+      "SMCE_basis": "structured_pm_judgement_agent_assisted",
+      "weighted_score_out_of_5": 3.85,
+      "validation_status": "Insufficient evidence — test H6 in Part 3 interviews",
+      "supporting_ids": "GP0208, AS0242",
+      "sample_keyword_ids": "AS0088, AS0242, AS0308, AS0342, AS0349, AS0380, AS0489, AS0498, GP0140, GP0256",
+      "rationale": "Qualitatively clear (GP0208, AS0242, GP0273) alongside positive Simplify Debts praise (AS0308, AS0349). Fewer hits than trust/clarity — test honestly in interviews.",
+      "score_justifications": {
+        "F": {
+          "score": 3,
+          "method": "programmatic",
+          "judgement_label": "Programmatic (precision-adjusted LLM count)",
+          "evidence_ids": [
+            "GP0208",
+            "AS0242"
+          ],
+          "reason": "Groq v2.0 raw hits=2/20 (10.0%) × measured per-class precision 100.0% = 2.00/20 (10.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
+        },
+        "S": {
+          "score": 4,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "GP0208",
+            "AS0242"
+          ],
+          "reason": "Rubric tier 4: 1 high-severity (GP0208 — wrong-person debt redirection) + 1 low (AS0242 — household grouping nuance). Qualitatively sharp when triggered."
+        },
+        "M": {
+          "score": 4,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "GP0208",
+            "GP0273"
+          ],
+          "reason": "Judgement 4 (hypothesis H6): if users don't understand why Simplify Debts redirects payments to Person B instead of A, settlement can stall — unconfirmed causally."
+        },
+        "C": {
+          "score": 5,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "GP0208",
+            "AS0242"
+          ],
+          "reason": "Rubric tier 5: explainable 'why you pay X' diagram / toggle explanation requires zero payment, reminder, or incentive changes."
+        },
+        "E": {
+          "score": 3,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "GP0208",
+            "AS0242",
+            "AS0308",
+            "AS0349"
+          ],
+          "reason": "Rubric tier 3 (honestly penalized): only 2/30 curated reads, 2/20 Groq v2, 18/982 keyword hits, PLUS positive counter-evidence praising Simplify Debts (AS0308, AS0349)."
         }
       }
     },
@@ -767,6 +1073,9 @@
       "groq_v2_ai_hits": 3,
       "groq_v2_denominator": 20,
       "groq_v2_pct": 15.0,
+      "groq_v2_measured_precision": 0.3333,
+      "groq_v2_adjusted_hits": 1.0,
+      "groq_v2_adjusted_pct": 5.0,
       "human_verified_hits": 6,
       "human_verified_denominator": 30,
       "human_verified_pct": 20.0,
@@ -782,6 +1091,8 @@
       "M": 4,
       "C": 5,
       "E": 4,
+      "F_basis": "programmatic_precision_adjusted_llm",
+      "SMCE_basis": "structured_pm_judgement_agent_assisted",
       "weighted_score_out_of_5": 3.8,
       "validation_status": "Partially validated (needs primary interviews)",
       "supporting_ids": "AS0246, GP0222, AS0163, AS0350, AS0265, AS0500",
@@ -791,23 +1102,18 @@
         "F": {
           "score": 2,
           "method": "programmatic",
+          "judgement_label": "Programmatic (precision-adjusted LLM count)",
           "evidence_ids": [
-            "AS0029",
-            "AS0058",
-            "AS0106",
-            "AS0265",
-            "AS0286",
-            "AS0317",
-            "AS0346",
-            "AS0463",
-            "GP0068",
-            "GP0183"
+            "GP0273",
+            "AS0163",
+            "HN0113"
           ],
-          "reason": "Deterministic bucket from 14/982 (1.4%) cleaned unique keyword IDs (paywall_limits excluded from coordination)."
+          "reason": "Groq v2.0 raw hits=3/20 (15.0%) × measured per-class precision 33.3% = 1.00/20 (5.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
         },
         "S": {
           "score": 4,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0246",
             "GP0222",
@@ -820,6 +1126,7 @@
         "M": {
           "score": 4,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0246",
             "AS0163",
@@ -830,6 +1137,7 @@
         "C": {
           "score": 5,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0246",
             "AS0265",
@@ -840,6 +1148,7 @@
         "E": {
           "score": 4,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0246",
             "GP0222",
@@ -853,183 +1162,6 @@
       }
     },
     {
-      "opportunity_id": "OPP3",
-      "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
-      "theme_key": "settlement_responsibility",
-      "keyword_clean_unique_ids": 18,
-      "keyword_denominator": 982,
-      "keyword_pct": 1.8,
-      "groq_v2_ai_hits": 2,
-      "groq_v2_denominator": 20,
-      "groq_v2_pct": 10.0,
-      "human_verified_hits": 2,
-      "human_verified_denominator": 30,
-      "human_verified_pct": 6.7,
-      "human_india_count": 0,
-      "severity_high": 1,
-      "severity_medium": 0,
-      "severity_low": 1,
-      "metric_relevance": "Potentially high (must verify delay link)",
-      "controllability": "High — transparent explanation layer, no payments",
-      "constraint_status": "Compliant",
-      "F": 2,
-      "S": 4,
-      "M": 4,
-      "C": 5,
-      "E": 3,
-      "weighted_score_out_of_5": 3.65,
-      "validation_status": "Insufficient evidence — test H6 in Part 3 interviews",
-      "supporting_ids": "GP0208, AS0242",
-      "sample_keyword_ids": "AS0088, AS0242, AS0308, AS0342, AS0349, AS0380, AS0489, AS0498, GP0140, GP0256",
-      "rationale": "Qualitatively clear (GP0208, AS0242, GP0273) alongside positive Simplify Debts praise (AS0308, AS0349). Fewer hits than trust/clarity — test honestly in interviews.",
-      "score_justifications": {
-        "F": {
-          "score": 2,
-          "method": "programmatic",
-          "evidence_ids": [
-            "AS0088",
-            "AS0242",
-            "AS0308",
-            "AS0342",
-            "AS0349",
-            "AS0380",
-            "AS0489",
-            "AS0498",
-            "GP0140",
-            "GP0256"
-          ],
-          "reason": "Deterministic bucket from 18/982 (1.8%) cleaned unique keyword IDs (paywall_limits excluded from coordination)."
-        },
-        "S": {
-          "score": 4,
-          "method": "structured_pm_judgement",
-          "evidence_ids": [
-            "GP0208",
-            "AS0242"
-          ],
-          "reason": "Rubric tier 4: 1 high-severity (GP0208 — wrong-person debt redirection) + 1 low (AS0242 — household grouping nuance). Qualitatively sharp when triggered."
-        },
-        "M": {
-          "score": 4,
-          "method": "structured_pm_judgement",
-          "evidence_ids": [
-            "GP0208",
-            "GP0273"
-          ],
-          "reason": "Judgement 4 (hypothesis H6): if users don't understand why Simplify Debts redirects payments to Person B instead of A, settlement can stall — unconfirmed causally."
-        },
-        "C": {
-          "score": 5,
-          "method": "structured_pm_judgement",
-          "evidence_ids": [
-            "GP0208",
-            "AS0242"
-          ],
-          "reason": "Rubric tier 5: explainable 'why you pay X' diagram / toggle explanation requires zero payment, reminder, or incentive changes."
-        },
-        "E": {
-          "score": 3,
-          "method": "structured_pm_judgement",
-          "evidence_ids": [
-            "GP0208",
-            "AS0242",
-            "AS0308",
-            "AS0349"
-          ],
-          "reason": "Rubric tier 3 (honestly penalized): only 2/30 curated reads, 2/20 Groq v2, 18/982 keyword hits, PLUS positive counter-evidence praising Simplify Debts (AS0308, AS0349)."
-        }
-      }
-    },
-    {
-      "opportunity_id": "OPP4",
-      "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-      "theme_key": "payment_recording",
-      "keyword_clean_unique_ids": 5,
-      "keyword_denominator": 982,
-      "keyword_pct": 0.5,
-      "groq_v2_ai_hits": 3,
-      "groq_v2_denominator": 20,
-      "groq_v2_pct": 15.0,
-      "human_verified_hits": 5,
-      "human_verified_denominator": 30,
-      "human_verified_pct": 16.7,
-      "human_india_count": 0,
-      "severity_high": 0,
-      "severity_medium": 4,
-      "severity_low": 1,
-      "metric_relevance": "High (paid in real life, open in app)",
-      "controllability": "High — pure recording UX, zero money movement",
-      "constraint_status": "Compliant",
-      "F": 1,
-      "S": 4,
-      "M": 4,
-      "C": 4,
-      "E": 4,
-      "weighted_score_out_of_5": 3.4,
-      "validation_status": "Partially validated (needs primary interviews)",
-      "supporting_ids": "GP0005, GP0224, GP0265, HN0061, AS0322",
-      "sample_keyword_ids": "GP0005, GP0224, HN0038, HN0105, HN0108",
-      "rationale": "External UPI/Venmo/cash settlements stay open when Record a payment is hard to find (GP0224) or partial/bundled paybacks lack a clean flow (GP0005, GP0265, HN0061).",
-      "score_justifications": {
-        "F": {
-          "score": 1,
-          "method": "programmatic",
-          "evidence_ids": [
-            "GP0005",
-            "GP0224",
-            "HN0038",
-            "HN0105",
-            "HN0108"
-          ],
-          "reason": "Deterministic bucket from 5/982 (0.5%) cleaned unique keyword IDs (paywall_limits excluded from coordination)."
-        },
-        "S": {
-          "score": 4,
-          "method": "structured_pm_judgement",
-          "evidence_ids": [
-            "GP0005",
-            "GP0224",
-            "GP0265",
-            "HN0061",
-            "AS0322"
-          ],
-          "reason": "Rubric tier 4: 4 medium-severity + 1 low-severity friction cases where real-world payments fail to map cleanly into Splitwise balances."
-        },
-        "M": {
-          "score": 4,
-          "method": "structured_pm_judgement",
-          "evidence_ids": [
-            "GP0224",
-            "GP0265",
-            "HN0061"
-          ],
-          "reason": "Judgement 4 (hypothesis): directly causes 'settled in real life, still open in Splitwise' — hurting measured 7-day full settlement rate."
-        },
-        "C": {
-          "score": 4,
-          "method": "structured_pm_judgement",
-          "evidence_ids": [
-            "GP0005",
-            "GP0224",
-            "GP0265"
-          ],
-          "reason": "Rubric tier 4 (not 5): pure recording UX with zero money movement, though partial/item-level reconciliation adds edge-case state complexity."
-        },
-        "E": {
-          "score": 4,
-          "method": "structured_pm_judgement",
-          "evidence_ids": [
-            "GP0005",
-            "GP0224",
-            "GP0265",
-            "HN0061",
-            "AS0322"
-          ],
-          "reason": "Rubric tier 4: 5/30 curated reads and 3/20 Groq v2 hits across Play Store, App Store, and HN; caveat is low keyword hits (5/982) due to phrasing variety."
-        }
-      }
-    },
-    {
       "opportunity_id": "OPP5",
       "potential_opportunity": "Coordination & social awkwardness (non-automated)",
       "theme_key": "coordination",
@@ -1039,6 +1171,9 @@
       "groq_v2_ai_hits": 1,
       "groq_v2_denominator": 20,
       "groq_v2_pct": 5.0,
+      "groq_v2_measured_precision": 1.0,
+      "groq_v2_adjusted_hits": 1.0,
+      "groq_v2_adjusted_pct": 5.0,
       "human_verified_hits": 2,
       "human_verified_denominator": 30,
       "human_verified_pct": 6.7,
@@ -1049,35 +1184,32 @@
       "metric_relevance": "Potentially high (paywall records excluded)",
       "controllability": "Medium — user-initiated summaries only (NO auto-reminders)",
       "constraint_status": "Compliant (no auto-nudges)",
-      "F": 1,
+      "F": 2,
       "S": 4,
       "M": 4,
       "C": 3,
       "E": 3,
-      "weighted_score_out_of_5": 3.05,
+      "F_basis": "programmatic_precision_adjusted_llm",
+      "SMCE_basis": "structured_pm_judgement_agent_assisted",
+      "weighted_score_out_of_5": 3.25,
       "validation_status": "Cleaned of paywall noise; validate in Part 3",
       "supporting_ids": "AS0088, AS0457",
       "sample_keyword_ids": "AS0026, AS0088, AS0187, AS0285, AS0319, AS0403, AS0457, HN0113",
       "rationale": "After excluding paywall countdowns, caps, and expiry/refund reminders, remaining hits capture genuine social follow-up friction (e.g., AS0457, AS0088). Automated debtor nudges remain prohibited.",
       "score_justifications": {
         "F": {
-          "score": 1,
+          "score": 2,
           "method": "programmatic",
+          "judgement_label": "Programmatic (precision-adjusted LLM count)",
           "evidence_ids": [
-            "AS0026",
-            "AS0088",
-            "AS0187",
-            "AS0285",
-            "AS0319",
-            "AS0403",
-            "AS0457",
-            "HN0113"
+            "AS0457"
           ],
-          "reason": "Deterministic bucket from 8/982 (0.8%) cleaned unique keyword IDs (paywall_limits excluded from coordination)."
+          "reason": "Groq v2.0 raw hits=1/20 (5.0%) × measured per-class precision 100.0% = 1.00/20 (5.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
         },
         "S": {
           "score": 4,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0088",
             "AS0457"
@@ -1087,6 +1219,7 @@
         "M": {
           "score": 4,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0457",
             "AS0088"
@@ -1096,6 +1229,7 @@
         "C": {
           "score": 3,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0457"
           ],
@@ -1104,6 +1238,7 @@
         "E": {
           "score": 3,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0088",
             "AS0457"
@@ -1122,6 +1257,9 @@
       "groq_v2_ai_hits": 1,
       "groq_v2_denominator": 20,
       "groq_v2_pct": 5.0,
+      "groq_v2_measured_precision": 1.0,
+      "groq_v2_adjusted_hits": 1.0,
+      "groq_v2_adjusted_pct": 5.0,
       "human_verified_hits": 3,
       "human_verified_denominator": 30,
       "human_verified_pct": 10.0,
@@ -1137,6 +1275,8 @@
       "M": 3,
       "C": 4,
       "E": 3,
+      "F_basis": "programmatic_precision_adjusted_llm",
+      "SMCE_basis": "structured_pm_judgement_agent_assisted",
       "weighted_score_out_of_5": 3.0,
       "validation_status": "To be validated in Part 3",
       "supporting_ids": "HN0113, GP0067, AS0309",
@@ -1146,23 +1286,16 @@
         "F": {
           "score": 2,
           "method": "programmatic",
+          "judgement_label": "Programmatic (precision-adjusted LLM count)",
           "evidence_ids": [
-            "AS0029",
-            "AS0106",
-            "AS0119",
-            "AS0304",
-            "AS0309",
-            "AS0312",
-            "AS0356",
-            "AS0373",
-            "AS0389",
-            "AS0390"
+            "GP0067"
           ],
-          "reason": "Deterministic bucket from 17/982 (1.7%) cleaned unique keyword IDs (paywall_limits excluded from coordination)."
+          "reason": "Groq v2.0 raw hits=1/20 (5.0%) × measured per-class precision 100.0% = 1.00/20 (5.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
         },
         "S": {
           "score": 3,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "HN0113",
             "GP0067",
@@ -1173,6 +1306,7 @@
         "M": {
           "score": 3,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "HN0113",
             "AS0326"
@@ -1182,6 +1316,7 @@
         "C": {
           "score": 4,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0326",
             "GP0067",
@@ -1192,6 +1327,7 @@
         "E": {
           "score": 3,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "HN0113",
             "GP0067",
@@ -1212,6 +1348,9 @@
       "groq_v2_ai_hits": 2,
       "groq_v2_denominator": 20,
       "groq_v2_pct": 10.0,
+      "groq_v2_measured_precision": 0.5,
+      "groq_v2_adjusted_hits": 1.0,
+      "groq_v2_adjusted_pct": 5.0,
       "human_verified_hits": 1,
       "human_verified_denominator": 30,
       "human_verified_pct": 3.3,
@@ -1222,37 +1361,33 @@
       "metric_relevance": "Unproven (request ≠ causal delay)",
       "controllability": "Low — OUT OF SCOPE under project constraints",
       "constraint_status": "Restricted / Out of Scope",
-      "F": 4,
+      "F": 2,
       "S": 3,
       "M": 3,
       "C": 1,
       "E": 2,
-      "weighted_score_out_of_5": 2.65,
+      "F_basis": "programmatic_precision_adjusted_llm",
+      "SMCE_basis": "structured_pm_judgement_agent_assisted",
+      "weighted_score_out_of_5": 2.25,
       "validation_status": "Out of scope per assignment rules",
       "supporting_ids": "AS0075",
       "sample_keyword_ids": "AS0027, AS0050, AS0061, AS0075, AS0085, AS0088, AS0153, AS0159, AS0298, AS0323",
       "rationale": "Project constraints prohibit changing how payments or UPI work. Kept solely for objective, constraint-aware comparison.",
       "score_justifications": {
         "F": {
-          "score": 4,
+          "score": 2,
           "method": "programmatic",
+          "judgement_label": "Programmatic (precision-adjusted LLM count)",
           "evidence_ids": [
-            "AS0027",
-            "AS0050",
-            "AS0061",
             "AS0075",
-            "AS0085",
-            "AS0088",
-            "AS0153",
-            "AS0159",
-            "AS0298",
-            "AS0323"
+            "AS0088"
           ],
-          "reason": "Deterministic bucket from 63/982 (6.4%) cleaned unique keyword IDs (paywall_limits excluded from coordination)."
+          "reason": "Groq v2.0 raw hits=2/20 (10.0%) × measured per-class precision 50.0% = 1.00/20 (5.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
         },
         "S": {
           "score": 3,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0075"
           ],
@@ -1261,6 +1396,7 @@
         "M": {
           "score": 3,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0075"
           ],
@@ -1269,6 +1405,7 @@
         "C": {
           "score": 1,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0075"
           ],
@@ -1277,6 +1414,7 @@
         "E": {
           "score": 2,
           "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
           "evidence_ids": [
             "AS0075"
           ],

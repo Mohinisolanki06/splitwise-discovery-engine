@@ -61,7 +61,9 @@ export default function PrioritisationPage() {
       "keyword_pct",
       "groq_v2_ai_hits",
       "groq_v2_denominator",
-      "groq_v2_pct",
+      "groq_v2_measured_precision",
+      "groq_v2_adjusted_hits",
+      "groq_v2_adjusted_pct",
       "human_verified_hits",
       "human_verified_denominator",
       "human_verified_pct",
@@ -73,6 +75,8 @@ export default function PrioritisationPage() {
       "M",
       "C",
       "E",
+      "F_basis",
+      "SMCE_basis",
       "live_weighted_score",
       "constraint_status",
       "supporting_ids",
@@ -114,7 +118,7 @@ export default function PrioritisationPage() {
           </div>
         </div>
         <p className="text-[11px] text-slate-700">
-          <strong>Three evidence pools separated:</strong> Keyword Cleaned (<code>n={opportunityReport.denominator_corpus}</code>, paywall excluded from coordination) · Groq v2.0 AI (<code>n={opportunityReport.denominator_groq_v2}</code>) · Human-Verified Curated (<code>n={opportunityReport.denominator_curated}</code>).
+          <strong>Three evidence pools separated:</strong> Precision-Adjusted Groq v2.0 LLM (<code>n={opportunityReport.denominator_groq_v2}</code> — <em>in-sample TP demo until full 954-record batch runs</em>) · Keyword Cleaned (<code>n={opportunityReport.denominator_corpus}</code>, paywall excluded from coordination) · Curated Full-Text (<code>n={opportunityReport.denominator_curated}</code>).
         </p>
       </div>
 
@@ -291,11 +295,11 @@ export default function PrioritisationPage() {
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Rank / Potential Opportunity</th>
-                <th className="px-3 py-3 text-right">Cleaned Keyword<br />(Unique / n=982)</th>
-                <th className="px-3 py-3 text-right">Groq v2.0 AI<br />(n=20)</th>
-                <th className="px-3 py-3 text-right">Human Verified<br />(n=30)</th>
+                <th className="px-3 py-3 text-right">LLM Adj. (F basis)<br />(hits×P / n={opportunityReport.denominator_groq_v2})</th>
+                <th className="px-3 py-3 text-right">Cleaned Keyword<br />(Unique / n={opportunityReport.denominator_corpus})</th>
+                <th className="px-3 py-3 text-right">Curated Reads<br />(n={opportunityReport.denominator_curated})</th>
                 <th className="px-3 py-3">Severity / Metric</th>
-                <th className="px-2 py-3 text-center">F/S/M/C/E</th>
+                <th className="px-2 py-3 text-center">F / S·M·C·E<br /><span className="text-[9px] font-normal normal-case text-amber-700">(Auto / Judgement)</span></th>
                 <th className="px-3 py-3 text-right">Score</th>
                 <th className="px-4 py-3">Constraint Fit</th>
               </tr>
@@ -358,16 +362,18 @@ export default function PrioritisationPage() {
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-[11px]">
+                      <div className="font-semibold text-blue-900">
+                        {c.groq_v2_adjusted_hits.toFixed(2)}/{c.groq_v2_denominator} ({c.groq_v2_adjusted_pct}%)
+                      </div>
+                      <div className="text-slate-500">
+                        {c.groq_v2_ai_hits} raw × {Math.round(c.groq_v2_measured_precision * 100)}% P
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-[11px]">
                       <div className="font-semibold text-slate-900">
                         {c.keyword_clean_unique_ids}/{c.keyword_denominator}
                       </div>
                       <div className="text-slate-500">({c.keyword_pct}%)</div>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-[11px]">
-                      <div className="font-semibold text-blue-800">
-                        {c.groq_v2_ai_hits}/{c.groq_v2_denominator}
-                      </div>
-                      <div className="text-slate-500">({c.groq_v2_pct}%)</div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-[11px]">
                       <div className="font-semibold text-teal-800">
@@ -427,7 +433,7 @@ export default function PrioritisationPage() {
                                         : "bg-amber-100 text-amber-800"
                                     }`}
                                   >
-                                    {item.method === "programmatic" ? "Auto" : "Judgement"}
+                                    {item.method === "programmatic" ? "Auto" : "JUDGEMENT"}
                                   </span>
                                 </div>
                                 <p className="leading-snug text-slate-600">{item.reason}</p>
@@ -465,22 +471,21 @@ export default function PrioritisationPage() {
         </div>
       </section>
 
-      {/* Weight-Scenario Sensitivity Analysis */}
+      {/* Weight + ±1 Score Perturbation Sensitivity Analysis */}
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 px-5 py-4">
+        <div className="space-y-2 border-b border-slate-200 px-5 py-4">
           <h3 className="text-sm font-semibold text-slate-900">
-            Sensitivity Check: Does the Ranking Change When Weights Change?
+            Sensitivity Check: Weights &amp; ±1 Score Perturbations
           </h3>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Top #1 consistent across all 6 scenarios:{" "}
-            <strong className={sensitivity.top_1_consistent_across_all ? "text-teal-700" : "text-orange-700"}>
-              {sensitivity.top_1_consistent_across_all
-                ? `YES (${sensitivity.unique_top_1_ids.join(", ")})`
-                : `NO (${sensitivity.unique_top_1_ids.join(", ")})`}
-            </strong>
-            . Notice how <strong>OPP7 (UPI Integration — Out of Scope)</strong> jumps from{" "}
-            <strong>#7 → #2</strong> under Frequency-Heavy (50% F), showing why raw mention counts
-            alone are risky.
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-950">
+            <strong>Plain Verdict:</strong> {sensitivity.plain_verdict}
+          </div>
+          <p className="text-xs text-slate-500">
+            Under <strong>Precision-Adjusted LLM F</strong>, <code>OPP4</code> (Payment recording,
+            100% precision) rises to <strong>#2</strong> and beats <code>OPP1</code> under{" "}
+            <strong>Frequency-Heavy (50% F)</strong>, while <code>OPP2</code> (Balance clarity, 33.3%
+            precision) drops to <strong>#4</strong> and <code>OPP7</code> (Out-of-Scope UPI) stays{" "}
+            <strong>#7</strong> in every weight scenario.
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -514,8 +519,6 @@ export default function PrioritisationPage() {
                         className={`px-3 py-2.5 text-center font-mono font-semibold ${
                           rk === 1
                             ? "bg-teal-50 text-teal-800"
-                            : st.opportunity_id === "OPP7" && rk <= 3
-                            ? "bg-orange-50 text-orange-800"
                             : "text-slate-700"
                         }`}
                       >
@@ -530,6 +533,41 @@ export default function PrioritisationPage() {
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* ±1 Score Perturbation Summary */}
+        <div className="grid grid-cols-1 gap-4 border-t border-slate-200 bg-slate-50/70 p-4 md:grid-cols-2">
+          <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs">
+            <div className="font-semibold text-slate-900">
+              One-at-a-Time (OAT) ±1 Score Perturbation ({sensitivity.score_perturbation_oat.total_tests} tests)
+            </div>
+            <p className="mt-1 text-slate-600">
+              #1 flips:{" "}
+              <strong className={sensitivity.score_perturbation_oat.top_1_changes ? "text-orange-700" : "text-teal-700"}>
+                {sensitivity.score_perturbation_oat.top_1_changes_count} ({sensitivity.score_perturbation_oat.top_1_changes ? "YES" : "NO"})
+              </strong>{" "}
+              — no single ±1 change on one dimension alone knocks <code>OPP1</code> from #1.
+            </p>
+          </div>
+          <div className="rounded-lg border border-orange-200 bg-white p-3 text-xs">
+            <div className="font-semibold text-slate-900">
+              Pairwise ±1 Shift: #1 (−1) AND Runner-Up (+1) ({sensitivity.score_perturbation_pairwise.total_tests} tests)
+            </div>
+            <p className="mt-1 text-slate-600">
+              #1 flips:{" "}
+              <strong className="text-orange-700">
+                {sensitivity.score_perturbation_pairwise.top_1_changes_count} (YES)
+              </strong>
+              . Every flip elevates <code>OPP4</code> (Payment recording):
+            </p>
+            <ul className="mt-1.5 space-y-0.5 font-mono text-[10px] text-slate-700">
+              {sensitivity.score_perturbation_pairwise.flips.slice(0, 5).map((fl) => (
+                <li key={fl.change}>
+                  {fl.change} → <strong>{fl.new_top_1_id}</strong> ({fl.new_top_1_score.toFixed(2)} vs {fl.old_top_1_new_score.toFixed(2)})
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
     </div>

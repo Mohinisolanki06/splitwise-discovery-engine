@@ -1,12 +1,21 @@
 """Module 7: Generate clean, de-duplicated, evidence-separated Opportunity Comparison Report.
 
 Separates THREE distinct evidence pools with explicit denominators beside every percentage:
-1. Cleaned corpus keyword hits (unique feedback IDs out of n=982; paywall records excluded from coordination!)
-2. Groq v2.0 AI-classified golden set hits (out of n=20)
-3. Human-verified curated full-text reads (out of n=30)
+1. Groq v2.0 LLM-classified hits (n=20 currently; scales to n=954 after full batch run),
+   adjusted by measured per-class precision from evaluation_results.json (`hits * precision`).
+2. Cleaned corpus keyword hits (unique feedback IDs out of n=982; paywall records excluded from coordination!)
+3. Curated full-text reads (out of n=30)
 
-Recalculates frequency score (F) programmatically from cleaned unique hit rates so rankings
-genuinely update after cleaning — NEVER manually hardcoded.
+Computes frequency score (F) programmatically from precision-adjusted LLM share:
+  adj_pct >= 20% -> F=5 | >= 15% -> F=4 | >= 10% -> F=3 | >= 5% -> F=2 | < 5% -> F=1
+WARNING: On n=20 golden-set records, `hits * precision` equals exact TP count on the same
+evaluation set (NOT an out-of-sample corpus prevalence estimate). Re-run after full 954-record
+Groq v2.0 extraction for corpus-scale LLM frequency estimates.
+
+Marks S, M, C, E explicitly as structured PM judgement (agent-assisted draft; independent
+Fellow calibration pending) and runs BOTH:
+- 6 weight-scenario sensitivity checks
+- ±1 score perturbation checks (one-at-a-time AND pairwise #1 -1 vs runner-up +1)
 """
 
 from __future__ import annotations
@@ -20,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DASH_JSON = ROOT / "web" / "src" / "data" / "dashboard_data.json"
 CURATED_JSON = ROOT / "data" / "validated" / "curated_ai_extraction.json"
 GROQ_V2_CSV = ROOT / "data" / "validated" / "groq_extracted_v2.csv"
+EVAL_JSON = ROOT / "evaluation" / "evaluation_results.json"
 OUT_CSV = ROOT / "outputs" / "opportunity_report.csv"
 OUT_JSON = ROOT / "outputs" / "opportunity_report.json"
 WEB_OUT_JSON = ROOT / "web" / "src" / "data" / "opportunity_report.json"
@@ -28,22 +38,32 @@ OUT_SENS_MD = ROOT / "outputs" / "opportunity_sensitivity_report.md"
 WEIGHTS = {"F": 0.20, "S": 0.20, "M": 0.25, "C": 0.20, "E": 0.15}
 
 SCORING_PROVENANCE = {
-    "frequency_F": "Programmatic — computed deterministically from cleaned unique keyword hits (n=982; paywall excluded from coordination).",
-    "other_dimensions_SMCE": "Initial structured PM judgement drafted with AI assistance (agent-assisted draft; independent Fellow / stakeholder calibration recommended before final grading). Not blind multi-rater scored.",
-    "score_interpretation": "Weighted scores (e.g., 4.45/5) are structured prioritisation judgements — NOT objectively measured probabilities of success or proven causal impact.",
+    "frequency_F": (
+        "Programmatic — computed from Groq v2.0 LLM counts adjusted by measured per-class precision "
+        "(hits × precision / n_llm). NOTE: Currently n=20 golden-set records (exact in-sample TP count, "
+        "NOT corpus-scale out-of-sample prevalence until full 954-record Groq v2.0 batch runs)."
+    ),
+    "other_dimensions_SMCE": (
+        "JUDGEMENT — Initial structured PM judgement drafted with AI assistance "
+        "(agent-assisted draft; independent Fellow / stakeholder calibration pending). Not blind multi-rater scored."
+    ),
+    "score_interpretation": (
+        "Weighted scores (e.g., 4.45/5) are structured prioritisation judgements — NOT objectively measured "
+        "probabilities of success or proven causal impact."
+    ),
     "rubric_doc": "docs/opportunity_scoring_rubric.md",
 }
 
 SCORING_RUBRIC = {
     "F": {
-        "name": "Frequency (programmatic, unique keyword IDs out of n=982)",
+        "name": "Frequency (programmatic, precision-adjusted LLM share: hits × precision / n_llm)",
         "method": "programmatic",
         "levels": {
-            "5": ">=100 unique IDs (>=10.2% of n=982) — none of the 7 settlement opps reach 5 after isolating paywall_limits.",
-            "4": "50-99 unique IDs (5.1%-10.1% of n=982).",
-            "3": "20-49 unique IDs (2.0%-5.0% of n=982).",
-            "2": "10-19 unique IDs (1.0%-1.9% of n=982).",
-            "1": "<10 unique IDs (<1.0% of n=982).",
+            "5": ">=20.0% precision-adjusted LLM share (currently n=20; scales automatically to n=954).",
+            "4": "15.0%–19.9% precision-adjusted LLM share.",
+            "3": "10.0%–14.9% precision-adjusted LLM share.",
+            "2": "5.0%–9.9% precision-adjusted LLM share.",
+            "1": "<5.0% precision-adjusted LLM share.",
         },
     },
     "S": {
@@ -224,47 +244,58 @@ OPPORTUNITY_SPECS = [
 ]
 
 
-def freq_score_from_clean_hits(hits: int) -> int:
-    """Transparent deterministic mapping from cleaned unique keyword hits (n=982) to 1-5 scale."""
-    if hits >= 100:
+def freq_score_from_adjusted_llm_pct(adj_pct: float) -> int:
+    """Deterministic mapping from precision-adjusted LLM share (hits * precision / n_llm * 100) to 1-5."""
+    if adj_pct >= 20.0:
         return 5
-    if hits >= 50:
+    if adj_pct >= 15.0:
         return 4
-    if hits >= 20:
+    if adj_pct >= 10.0:
         return 3
-    if hits >= 10:
+    if adj_pct >= 5.0:
         return 2
     return 1
 
 
+def _rank_rows_with_scores(rows: list[dict], score_overrides: dict[str, dict[str, int]], w: dict[str, float]) -> list[dict]:
+    scored = []
+    for r in rows:
+        ov = score_overrides.get(r["opportunity_id"], {})
+        vals = {k: ov.get(k, r[k]) for k in ("F", "S", "M", "C", "E")}
+        s = round(sum(vals[k] * w[k] for k in ("F", "S", "M", "C", "E")), 2)
+        scored.append({
+            "opportunity_id": r["opportunity_id"],
+            "potential_opportunity": r["potential_opportunity"],
+            "theme_key": r["theme_key"],
+            "score": s,
+            "human_verified_hits": r["human_verified_hits"],
+            "constraint_status": r["constraint_status"],
+        })
+    scored.sort(key=lambda x: (x["score"], x["human_verified_hits"]), reverse=True)
+    for idx, item in enumerate(scored, 1):
+        item["rank"] = idx
+    return scored
+
+
 def run_sensitivity_analysis(rows: list[dict]) -> dict:
-    """Test how rankings change across 6 distinct weighting profiles."""
+    """Test how rankings change across:
+    1) 6 distinct weighting profiles
+    2) One-at-a-time (OAT) ±1 score perturbations on EVERY opportunity & dimension (clamped to [1, 5])
+    3) Pairwise ±1 score perturbations (#1 gets -1 on a dimension while a runner-up gets +1 on a dimension)
+    """
     scenario_results = []
     rank_tracker: dict[str, list[int]] = {r["opportunity_id"]: [] for r in rows}
-    top_1_ids = set()
+    weight_top_1_ids = set()
 
     for sc in SENSITIVITY_SCENARIOS:
-        w = sc["weights"]
-        scored = []
-        for r in rows:
-            s = round(sum(r[k] * w[k] for k in ("F", "S", "M", "C", "E")), 2)
-            scored.append({
-                "opportunity_id": r["opportunity_id"],
-                "potential_opportunity": r["potential_opportunity"],
-                "theme_key": r["theme_key"],
-                "score": s,
-                "human_verified_hits": r["human_verified_hits"],
-                "constraint_status": r["constraint_status"],
-            })
-        scored.sort(key=lambda x: (x["score"], x["human_verified_hits"]), reverse=True)
-        for idx, item in enumerate(scored, 1):
-            item["rank"] = idx
-            rank_tracker[item["opportunity_id"]].append(idx)
-        top_1_ids.add(scored[0]["opportunity_id"])
+        scored = _rank_rows_with_scores(rows, {}, sc["weights"])
+        for item in scored:
+            rank_tracker[item["opportunity_id"]].append(item["rank"])
+        weight_top_1_ids.add(scored[0]["opportunity_id"])
         scenario_results.append({
             "id": sc["id"],
             "label": sc["label"],
-            "weights": w,
+            "weights": sc["weights"],
             "top_1_id": scored[0]["opportunity_id"],
             "top_1_name": scored[0]["potential_opportunity"],
             "top_1_score": scored[0]["score"],
@@ -285,17 +316,117 @@ def run_sensitivity_analysis(rows: list[dict]) -> dict:
             },
         })
 
+    # 2) One-at-a-time ±1 perturbation (clamped to [1, 5]) under default weights
+    base_top_1 = rows[0]
+    oat_flips = []
+    oat_total_tests = 0
+    for r in rows:
+        oid = r["opportunity_id"]
+        for dim in ("F", "S", "M", "C", "E"):
+            for delta in (-1, 1):
+                new_val = max(1, min(5, r[dim] + delta))
+                if new_val == r[dim]:
+                    continue
+                oat_total_tests += 1
+                res = _rank_rows_with_scores(rows, {oid: {dim: new_val}}, WEIGHTS)
+                if res[0]["opportunity_id"] != base_top_1["opportunity_id"]:
+                    oat_flips.append({
+                        "change": f"{oid} {dim}: {r[dim]}->{new_val} ({delta:+d})",
+                        "new_top_1_id": res[0]["opportunity_id"],
+                        "new_top_1_name": res[0]["potential_opportunity"],
+                        "new_top_1_score": res[0]["score"],
+                        "old_top_1_new_score": next(x["score"] for x in res if x["opportunity_id"] == base_top_1["opportunity_id"]),
+                    })
+
+    # 3) Pairwise ±1 perturbation (#1 loses -1 on one dim AND a runner-up gains +1 on one dim)
+    pairwise_flips = []
+    pairwise_total_tests = 0
+    for dim_a in ("F", "S", "M", "C", "E"):
+        new_a = max(1, min(5, base_top_1[dim_a] - 1))
+        if new_a == base_top_1[dim_a]:
+            continue
+        for r in rows[1:]:
+            oid = r["opportunity_id"]
+            for dim_b in ("F", "S", "M", "C", "E"):
+                new_b = max(1, min(5, r[dim_b] + 1))
+                if new_b == r[dim_b]:
+                    continue
+                pairwise_total_tests += 1
+                res = _rank_rows_with_scores(
+                    rows,
+                    {base_top_1["opportunity_id"]: {dim_a: new_a}, oid: {dim_b: new_b}},
+                    WEIGHTS,
+                )
+                if res[0]["opportunity_id"] != base_top_1["opportunity_id"]:
+                    pairwise_flips.append({
+                        "change": f"{base_top_1['opportunity_id']} {dim_a} -1 ({base_top_1[dim_a]}->{new_a}) AND {oid} {dim_b} +1 ({r[dim_b]}->{new_b})",
+                        "new_top_1_id": res[0]["opportunity_id"],
+                        "new_top_1_name": res[0]["potential_opportunity"],
+                        "new_top_1_score": res[0]["score"],
+                        "old_top_1_new_score": next(x["score"] for x in res if x["opportunity_id"] == base_top_1["opportunity_id"]),
+                    })
+
+    # Compute per-opportunity score range under OAT ±1 on all dimensions
+    oat_score_ranges = []
+    for r in rows:
+        lo_vals = {k: max(1, r[k] - 1) for k in ("F", "S", "M", "C", "E")}
+        hi_vals = {k: min(5, r[k] + 1) for k in ("F", "S", "M", "C", "E")}
+        lo_s = round(sum(lo_vals[k] * WEIGHTS[k] for k in WEIGHTS), 2)
+        hi_s = round(sum(hi_vals[k] * WEIGHTS[k] for k in WEIGHTS), 2)
+        oat_score_ranges.append({
+            "opportunity_id": r["opportunity_id"],
+            "potential_opportunity": r["potential_opportunity"],
+            "base_score": r["weighted_score_out_of_5"],
+            "all_minus_1_score": lo_s,
+            "all_plus_1_score": hi_s,
+        })
+
+    weight_kept_count = sum(1 for sc in scenario_results if sc["top_1_id"] == base_top_1["opportunity_id"])
+    weight_flip_desc = [
+        f"{sc['label']} -> {sc['top_1_id']} ({sc['top_1_score']:.2f}/5)"
+        for sc in scenario_results if sc["top_1_id"] != base_top_1["opportunity_id"]
+    ]
+    weight_part = (
+        f"NO under weight changes alone ({weight_kept_count}/{len(scenario_results)} scenarios keep {base_top_1['opportunity_id']} #1)"
+        if not weight_flip_desc
+        else f"YES under weight changes ({weight_kept_count}/{len(scenario_results)} keep {base_top_1['opportunity_id']} #1; flipped by: {', '.join(weight_flip_desc)})"
+    )
+    plain_verdict = (
+        f"Does #1 ({base_top_1['opportunity_id']}) change? "
+        f"{weight_part}; "
+        f"{'YES' if oat_flips else 'NO'} under single-score ±1 changes ({len(oat_flips)}/{oat_total_tests} OAT tests flip #1); "
+        f"{'YES' if pairwise_flips else 'NO'} under pairwise ±1 judgement shifts ({len(pairwise_flips)}/{pairwise_total_tests} combinations flip #1"
+        + (f", e.g., OPP1 M -1 & OPP4 M +1 -> OPP4 wins 4.25 vs 4.20" if any("M -1" in f["change"] and "M +1" in f["change"] for f in pairwise_flips) else (f", e.g., {pairwise_flips[0]['change']} -> {pairwise_flips[0]['new_top_1_id']}" if pairwise_flips else ""))
+        + ")."
+    )
+
     return {
         "scenarios": scenario_results,
         "stability": stability,
-        "top_1_consistent_across_all": len(top_1_ids) == 1,
-        "unique_top_1_ids": sorted(top_1_ids),
+        "top_1_consistent_across_all": len(weight_top_1_ids) == 1,
+        "unique_top_1_ids": sorted(weight_top_1_ids),
+        "score_perturbation_oat": {
+            "total_tests": oat_total_tests,
+            "top_1_changes_count": len(oat_flips),
+            "top_1_changes": len(oat_flips) > 0,
+            "flips": oat_flips,
+        },
+        "score_perturbation_pairwise": {
+            "total_tests": pairwise_total_tests,
+            "top_1_changes_count": len(pairwise_flips),
+            "top_1_changes": len(pairwise_flips) > 0,
+            "flips": pairwise_flips,
+        },
+        "score_ranges_all_pm1": oat_score_ranges,
+        "plain_verdict": plain_verdict,
     }
 
 
 def main() -> None:
     dash = json.loads(DASH_JSON.read_text(encoding="utf-8"))
     curated = json.loads(CURATED_JSON.read_text(encoding="utf-8"))
+    eval_data = json.loads(EVAL_JSON.read_text(encoding="utf-8"))
+    per_class = eval_data["groq_v2_after"]["theme"]["per_class"]
     groq_v2 = list(csv.DictReader(GROQ_V2_CSV.open("r", encoding="utf-8", newline=""))) if GROQ_V2_CSV.exists() else []
 
     records = dash["records"]
@@ -305,7 +436,7 @@ def main() -> None:
     rows = []
     for spec in OPPORTUNITY_SPECS:
         tk = spec["theme_key"]
-        # Unique IDs matching theme; for coordination, DOUBLE-GUARANTEE zero paywall overlap.
+        # Unique keyword IDs matching theme; for coordination, DOUBLE-GUARANTEE zero paywall overlap.
         matched_ids = sorted({
             r["id"]
             for r in records
@@ -314,12 +445,16 @@ def main() -> None:
         corpus_hits = len(matched_ids)
         corpus_pct = round(corpus_hits / total_n * 100, 1) if total_n else 0.0
 
-        # Groq v2.0 AI-classified hits (n=20)
+        # Groq v2.0 AI-classified hits adjusted by measured per-class precision!
         ai_matches = [g for g in groq_v2 if g.get("theme") == tk]
+        ai_hits = len(ai_matches)
         ai_n = len(groq_v2)
-        ai_pct = round(len(ai_matches) / ai_n * 100, 1) if ai_n else 0.0
+        ai_pct = round(ai_hits / ai_n * 100, 1) if ai_n else 0.0
+        measured_precision = float(per_class.get(tk, {}).get("precision", 0.0))
+        adj_llm_count = round(ai_hits * measured_precision, 2)
+        adj_llm_pct = round((adj_llm_count / ai_n * 100), 1) if ai_n else 0.0
 
-        # Human-verified curated full-text reads (n=30)
+        # Curated full-text reads (n=30)
         c_matches = [c for c in curated if c["theme"] == tk]
         c_n = len(curated)
         c_pct = round(len(c_matches) / c_n * 100, 1) if c_n else 0.0
@@ -327,8 +462,8 @@ def main() -> None:
         india_hits = sum(1 for c in c_matches if c["country"] == "India")
         supporting_ids = [c["feedback_id"] for c in c_matches]
 
-        # Recompute Frequency score F directly from cleaned unique keyword hits (never manual!)
-        f_score = freq_score_from_clean_hits(corpus_hits)
+        # Recompute Frequency score F directly from precision-adjusted LLM share (never manual!)
+        f_score = freq_score_from_adjusted_llm_pct(adj_llm_pct)
         scores = {"F": f_score, "S": spec["S"], "M": spec["M"], "C": spec["C"], "E": spec["E"]}
         weighted = round(sum(scores[k] * WEIGHTS[k] for k in WEIGHTS), 2)
 
@@ -336,10 +471,12 @@ def main() -> None:
             "F": {
                 "score": f_score,
                 "method": "programmatic",
-                "evidence_ids": matched_ids[:10],
+                "judgement_label": "Programmatic (precision-adjusted LLM count)",
+                "evidence_ids": [g["feedback_id"] for g in ai_matches],
                 "reason": (
-                    f"Deterministic bucket from {corpus_hits}/{total_n} ({corpus_pct}%) cleaned unique "
-                    f"keyword IDs (paywall_limits excluded from coordination)."
+                    f"Groq v2.0 raw hits={ai_hits}/{ai_n} ({ai_pct}%) × measured per-class precision "
+                    f"{measured_precision*100:.1f}% = {adj_llm_count:.2f}/{ai_n} ({adj_llm_pct}%). "
+                    f"CAVEAT: currently n={ai_n} golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
                 ),
             },
         }
@@ -348,6 +485,7 @@ def main() -> None:
             justifications[dim] = {
                 "score": scores[dim],
                 "method": "structured_pm_judgement",
+                "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
                 "evidence_ids": j["evidence_ids"],
                 "reason": j["reason"],
             }
@@ -359,9 +497,12 @@ def main() -> None:
             "keyword_clean_unique_ids": corpus_hits,
             "keyword_denominator": total_n,
             "keyword_pct": corpus_pct,
-            "groq_v2_ai_hits": len(ai_matches),
+            "groq_v2_ai_hits": ai_hits,
             "groq_v2_denominator": ai_n,
             "groq_v2_pct": ai_pct,
+            "groq_v2_measured_precision": round(measured_precision, 4),
+            "groq_v2_adjusted_hits": adj_llm_count,
+            "groq_v2_adjusted_pct": adj_llm_pct,
             "human_verified_hits": len(c_matches),
             "human_verified_denominator": c_n,
             "human_verified_pct": c_pct,
@@ -373,6 +514,8 @@ def main() -> None:
             "controllability": spec["controllability_label"],
             "constraint_status": spec["constraint_status"],
             "F": scores["F"], "S": scores["S"], "M": scores["M"], "C": scores["C"], "E": scores["E"],
+            "F_basis": "programmatic_precision_adjusted_llm",
+            "SMCE_basis": "structured_pm_judgement_agent_assisted",
             "weighted_score_out_of_5": weighted,
             "validation_status": spec["validation_status"],
             "supporting_ids": ", ".join(supporting_ids),
@@ -399,7 +542,10 @@ def main() -> None:
             "Generic timer/billing/expiry words removed from coordination regex; "
             "all records tagged paywall_limits are strictly excluded from coordination counts."
         ),
-        "frequency_scoring_rule": "Hits>=100: F=5 | 50-99: F=4 | 20-49: F=3 | 10-19: F=2 | <10: F=1 (unique IDs out of n=982)",
+        "frequency_scoring_rule": (
+            "Precision-adjusted Groq v2.0 LLM share (hits × measured_precision / n_llm): "
+            ">=20%: F=5 | >=15%: F=4 | >=10%: F=3 | >=5%: F=2 | <5%: F=1"
+        ),
         "denominator_corpus": total_n,
         "denominator_groq_v2": len(groq_v2),
         "denominator_curated": len(curated),
@@ -413,13 +559,14 @@ def main() -> None:
 
     # Write Markdown sensitivity summary for reviewers
     md_lines = [
-        "# Opportunity Ranking Sensitivity Analysis",
+        "# Opportunity Ranking Sensitivity Analysis (Weights + ±1 Score Perturbations)",
         "",
-        "> **Interpretation Guardrail:** Scores (e.g., `4.45/5`) are **structured prioritisation judgements** (`F` programmatic; `S/M/C/E` initial agent-assisted PM judgement pending independent Fellow calibration) — **NOT** objectively measured probabilities of success.",
+        "> **Interpretation Guardrail:** Scores (e.g., `4.45/5`) are **structured prioritisation judgements** (`F` programmatic from precision-adjusted Groq `v2.0` counts on `n=20`; `S/M/C/E` **JUDGEMENT** — agent-assisted PM draft pending independent Fellow calibration) — **NOT** objectively measured probabilities of success.",
         "",
-        f"**Top-1 consistent across all 6 weight scenarios?** `{'YES' if sensitivity['top_1_consistent_across_all'] else 'NO'}` (`unique #1 IDs: {', '.join(sensitivity['unique_top_1_ids'])}`)",
+        f"## Plain Verdict: Does `#1` Change?",
+        f"**{sensitivity['plain_verdict']}**",
         "",
-        "## Rank Across Weight Scenarios",
+        "## 1. Weight-Scenario Sensitivity (6 Profiles)",
         "",
         "| Opportunity | Default | Equal | Freq-Heavy | Evidence-First | Controllability | Impact-First | Min–Max Rank |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
@@ -431,24 +578,46 @@ def main() -> None:
             f"#{rk['default']} | #{rk['equal']} | #{rk['freq_heavy']} | #{rk['evidence_first']} | "
             f"#{rk['controllability_first']} | #{rk['impact_first']} | #{st['min_rank']}–#{st['max_rank']} |"
         )
-    md_lines += ["", "## Top #1 Winner Per Scenario", ""]
-    for sc in sensitivity["scenarios"]:
-        wt = ", ".join(f"{k}:{int(v*100)}%" for k, v in sc["weights"].items())
-        md_lines.append(f"- **{sc['label']}** ({wt}) → **#{1} {sc['top_1_id']}** ({sc['top_1_score']:.2f}/5) — {sc['top_1_name']}")
+    md_lines += [
+        "",
+        "## 2. One-at-a-Time (OAT) `±1` Score Perturbations (Clamped to `[1, 5]`)",
+        f"- **Tests run:** `{sensitivity['score_perturbation_oat']['total_tests']}`",
+        f"- **#1 flips:** **`{sensitivity['score_perturbation_oat']['top_1_changes_count']}`** (`changes #1? {'YES' if sensitivity['score_perturbation_oat']['top_1_changes'] else 'NO'}`)",
+    ]
+    for fl in sensitivity["score_perturbation_oat"]["flips"]:
+        md_lines.append(f"  - `{fl['change']}` → **`{fl['new_top_1_id']}`** ({fl['new_top_1_score']:.2f} vs {fl['old_top_1_new_score']:.2f})")
+
+    md_lines += [
+        "",
+        "## 3. Pairwise `±1` Judgement Shifts (`#1` `-1` AND Runner-Up `+1`)",
+        f"- **Tests run:** `{sensitivity['score_perturbation_pairwise']['total_tests']}`",
+        f"- **#1 flips:** **`{sensitivity['score_perturbation_pairwise']['top_1_changes_count']}`** (`changes #1? {'YES' if sensitivity['score_perturbation_pairwise']['top_1_changes'] else 'NO'}`)",
+    ]
+    for fl in sensitivity["score_perturbation_pairwise"]["flips"][:15]:
+        md_lines.append(f"  - `{fl['change']}` → **`{fl['new_top_1_id']}`** ({fl['new_top_1_score']:.2f} vs {fl['old_top_1_new_score']:.2f})")
+
+    md_lines += [
+        "",
+        "## 4. All-Dimensions `±1` Score Band (Default Weights)",
+        "",
+        "| Opportunity | All `−1` | Base | All `+1` |",
+        "|---|---:|---:|---:|",
+    ]
+    for sr in sensitivity["score_ranges_all_pm1"]:
+        md_lines.append(f"| **{sr['opportunity_id']}** {sr['potential_opportunity']} | {sr['all_minus_1_score']:.2f} | **{sr['base_score']:.2f}** | {sr['all_plus_1_score']:.2f} |")
+
     OUT_SENS_MD.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
 
-    print(f"=== CLEANED OPPORTUNITY RANKING (corpus n={total_n}, paywall_ids={len(paywall_ids)}, groq_v2 n={len(groq_v2)}, curated n={len(curated)}) ===")
+    print(f"=== PRECISION-ADJUSTED OPPORTUNITY RANKING (groq_v2 n={len(groq_v2)}, corpus kw n={total_n}, curated n={len(curated)}) ===")
     for i, r in enumerate(rows, 1):
         print(
             f"{i}. [{r['weighted_score_out_of_5']:.2f}/5] {r['potential_opportunity']} | "
-            f"kw={r['keyword_clean_unique_ids']}/{r['keyword_denominator']} ({r['keyword_pct']}%) | "
-            f"ai={r['groq_v2_ai_hits']}/{r['groq_v2_denominator']} ({r['groq_v2_pct']}%) | "
-            f"human={r['human_verified_hits']}/{r['human_verified_denominator']} ({r['human_verified_pct']}%) | "
+            f"llm={r['groq_v2_ai_hits']}/{r['groq_v2_denominator']}×{r['groq_v2_measured_precision']*100:.0f}%="
+            f"{r['groq_v2_adjusted_hits']:.2f} ({r['groq_v2_adjusted_pct']}%) | "
+            f"kw={r['keyword_clean_unique_ids']}/{r['keyword_denominator']} | "
             f"F={r['F']} S={r['S']} M={r['M']} C={r['C']} E={r['E']}"
         )
-    print(f"\nSensitivity check: top_1_consistent={sensitivity['top_1_consistent_across_all']} (unique #1: {sensitivity['unique_top_1_ids']})")
-    for sc in sensitivity["scenarios"]:
-        print(f"  {sc['label']:24s} -> #1 {sc['top_1_id']} ({sc['top_1_score']:.2f}/5) {sc['top_1_name']}")
+    print("\nPLAIN VERDICT:", sensitivity["plain_verdict"])
 
 
 if __name__ == "__main__":

@@ -3,24 +3,25 @@
 > **Interpretation Guardrail:** Weighted scores (e.g., **`4.45 / 5`**) are **structured prioritisation judgements** used to compare candidate opportunities transparently under hard assignment constraints. They are **NOT** objectively measured probabilities of success, validated causal effects, or statistical confidence scores.
 
 ## Who Assigned These Scores? (Scoring Provenance)
-- **`F` (Frequency):** **Computed programmatically** by `src/generate_opportunity_report.py:freq_score_from_clean_hits()` from cleaned unique keyword hits out of `n=982` (`paywall_limits` strictly excluded from `coordination`).
-- **`S` (Severity), `M` (7-Day Metric Relevance), `C` (Controllability), `E` (Evidence Strength):** **Initial structured PM judgement drafted with AI assistance** (`agent-assisted draft; independent Fellow / stakeholder calibration recommended before final submission`). They have **not** been blind-scored independently by multiple PM reviewers.
+- **`F` (Frequency):** **Computed programmatically** by `src/generate_opportunity_report.py:freq_score_from_adjusted_llm_pct()` from **Groq `v2.0` LLM counts adjusted by measured per-class precision** (`hits × precision / n_llm`).
+  - *Critical caveat:* Currently `groq_extracted_v2.csv` covers only **`n=20` golden-set records** — so `hits × precision` equals the exact in-sample TP count, **NOT** an out-of-sample corpus prevalence estimate. Re-run `python src/extract_problems.py --all --out-prefix groq_extracted_v2` to scale the exact same formula to `n=954`.
+- **`S` (Severity), `M` (7-Day Metric Relevance), `C` (Controllability), `E` (Evidence Strength):** **JUDGEMENT — Initial structured PM judgement drafted with AI assistance** (`agent-assisted draft; independent Fellow / stakeholder calibration pending`). They have **not** been blind-scored independently by multiple PM reviewers.
 - **Weighting Formula:** `Score = 0.20F + 0.20S + 0.25M + 0.20C + 0.15E` (scale `1–5`). `M` receives the highest weight (`0.25`) because the graduation project goal is specifically improving the **7-day full settlement rate**.
 
 ---
 
 ## 1–5 Rubric Definitions
 
-### `F` — Frequency *(Programmatic, Unique Keyword IDs out of `n=982`)*
-| Score | Threshold | Share of `n=982` | Meaning |
-|---:|---|---:|---|
-| **5** | `≥ 100` unique IDs | `≥ 10.2%` | Very widespread in public corpus *(none of the 7 settlement opps reach 5 after isolating `paywall_limits` = 263/982)* |
-| **4** | `50–99` unique IDs | `5.1%–10.1%` | High public mention volume |
-| **3** | `20–49` unique IDs | `2.0%–5.0%` | Recurring across multiple threads/reviews |
-| **2** | `10–19` unique IDs | `1.0%–1.9%` | Moderate/niche public mention volume |
-| **1** | `< 10` unique IDs | `< 1.0%` | Low mention volume after cleaning noise |
+### `F` — Frequency *(Programmatic, Precision-Adjusted LLM Share: `hits × precision / n_llm`)*
+| Score | Threshold | Meaning |
+|---:|---|---|
+| **5** | `≥ 20.0%` adjusted LLM share | Very widespread across precision-adjusted LLM classifications |
+| **4** | `15.0%–19.9%` adjusted LLM share | High share (e.g., `payment_recording`: `3/20 × 100% = 3.00`, `15.0%`) |
+| **3** | `10.0%–14.9%` adjusted LLM share | Recurring (e.g., `trust_accuracy`: `4/20 × 50% = 2.00`, `10.0%`; `H6`: `2/20 × 100% = 2.00`, `10.0%`) |
+| **2** | `5.0%–9.9%` adjusted LLM share | Lower share after precision adjustment (e.g., `balance_clarity`: `3/20 × 33.3% = 1.00`, `5.0%`) |
+| **1** | `< 5.0%` adjusted LLM share | Rare / negligible after precision adjustment |
 
-*Caveat:* Public mention frequency is **not** population-level prevalence (44.3% of rated app-store reviews are 1★).
+*Caveat:* Raw keyword hits (`n=982`, paywall excluded from `coordination`) and curated reads (`n=30`) remain visible beside the precision-adjusted LLM column so reviewers can triangulate across all three pools.
 
 ### `S` — Severity *(User Impact on Completing Settlement)*
 | Score | Criterion | Meaning |
@@ -60,14 +61,13 @@
 
 ---
 
-## Sensitivity Analysis (Weight-Change Check)
-To test whether rankings depend excessively on the default weights (`20F / 20S / 25M / 20C / 15E`), `src/generate_opportunity_report.py` runs **6 weight scenarios** programmatically:
-1. **Default Balanced:** `20F / 20S / 25M / 20C / 15E`
-2. **Equal Weights:** `20F / 20S / 20M / 20C / 20E`
-3. **Frequency-Heavy:** `50F / 15S / 15M / 10C / 10E`
-4. **Evidence-First:** `10F / 15S / 15M / 20C / 40E`
-5. **Strict Controllability:** `10F / 15S / 20M / 45C / 10E`
-6. **Impact / Metric-First:** `10F / 35S / 40M / 10C / 5E`
+## Sensitivity Analysis (Weights + `±1` Score Perturbations)
+`src/generate_opportunity_report.py` tests **three** layers of sensitivity:
+1. **6 weight scenarios** (Default, Equal, Frequency-Heavy, Evidence-First, Strict Controllability, Impact/Metric-First).
+2. **One-at-a-time (OAT) `±1` score perturbations** on every opportunity × dimension (`64` tests, clamped to `[1, 5]`).
+3. **Pairwise `±1` judgement shifts** (`#1` drops `−1` on one dimension while a runner-up gains `+1` on one dimension — `140` tests).
+
+**Plain finding:** `#1` (`OPP1`) **DOES change** under `Frequency-Heavy` weight (`5/6` scenarios keep `OPP1` `#1`; `Freq-Heavy` flips `#1` to `OPP4`!) and under `7/140` pairwise `±1` shifts (`OPP4` overtakes `OPP1`, e.g., `OPP1 M −1 & OPP4 M +1 → OPP4 wins 4.25 vs 4.20`). `#1` does **NOT** change under any single-score `±1` shift (`0/64` OAT tests).
 
 Results are emitted dynamically to `outputs/opportunity_report.json` (`sensitivity_analysis`), `outputs/opportunity_sensitivity_report.md`, and the interactive **Sensitivity Check** panel on `/prioritisation`.
 
