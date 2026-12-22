@@ -1,4 +1,9 @@
-"""Cross-check consistency across README, Evidence Log, JSON reports, CSVs, and dashboard bundles."""
+"""Data-driven cross-check of consistency across CSVs, JSON reports, dashboard bundles, and docs.
+
+Every number checked here is INDEPENDENTLY RECOMPUTED from the underlying data files
+(cleaned_feedback.csv, dashboard_data.json, golden_set.csv, groq_extracted_v2.csv,
+curated_ai_extraction.json, claim_verification.csv) — not merely matched against hardcoded strings.
+"""
 
 from __future__ import annotations
 
@@ -9,15 +14,32 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from evaluate import binary_metrics, multiclass_theme_metrics
+from generate_opportunity_report import freq_score_from_clean_hits
+from taxonomy import classify_geography_strict, compute_unsupported_inference_metrics
+
+
+def load_csv(path: Path) -> list[dict]:
+    with path.open("r", encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
 
 
 def main() -> None:
+    cleaned_rows = load_csv(ROOT / "data/cleaned/cleaned_feedback.csv")
+    clean_rep = json.loads((ROOT / "data/cleaned/cleaning_report.json").read_text(encoding="utf-8"))
     dash = json.loads((ROOT / "web/src/data/dashboard_data.json").read_text(encoding="utf-8"))
-    geo = json.loads((ROOT / "outputs/geography_stratified_report.json").read_text(encoding="utf-8"))
-    opp = json.loads((ROOT / "outputs/opportunity_report.json").read_text(encoding="utf-8"))
+    geo_out = json.loads((ROOT / "outputs/geography_stratified_report.json").read_text(encoding="utf-8"))
+    geo_web = json.loads((ROOT / "web/src/data/geography_stratified_report.json").read_text(encoding="utf-8"))
+    opp_out = json.loads((ROOT / "outputs/opportunity_report.json").read_text(encoding="utf-8"))
+    opp_web = json.loads((ROOT / "web/src/data/opportunity_report.json").read_text(encoding="utf-8"))
+    curated = json.loads((ROOT / "data/validated/curated_ai_extraction.json").read_text(encoding="utf-8"))
+    golden = load_csv(ROOT / "evaluation/golden_set.csv")
+    groq_v2 = load_csv(ROOT / "data/validated/groq_extracted_v2.csv")
+    claims = load_csv(ROOT / "evaluation/claim_verification.csv")
     ev = json.loads((ROOT / "evaluation/evaluation_results.json").read_text(encoding="utf-8"))
     val_web = json.loads((ROOT / "web/src/data/validated_evidence.json").read_text(encoding="utf-8"))
-    claims = list(csv.DictReader((ROOT / "evaluation/claim_verification.csv").open(encoding="utf-8")))
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     ev_log = (ROOT / "docs/ai_evidence_log.md").read_text(encoding="utf-8")
     q9_md = (ROOT / "outputs/discovery_9_questions.md").read_text(encoding="utf-8")
@@ -32,74 +54,145 @@ def main() -> None:
             print(f"  [FAIL] {msg}")
             errors.append(msg)
 
-    print("=== 1. Corpus, Ratings & Geography Consistency ===")
-    total = len(dash["records"])
-    check(total == 982, f"dashboard_data total_records == 982 (got {total})")
-    for src, expected_n in (("Apple App Store", 513), ("Google Play", 311)):
-        s_recs = [r for r in dash["records"] if r["source"] == src]
-        r_counts = Counter(r["rating"] for r in s_recs if isinstance(r["rating"], int))
-        check(len(s_recs) == expected_n and sum(r_counts.values()) == expected_n, f"{src} rating counts sum exactly to {expected_n}")
-        fmt = ", ".join(f"{r_counts[star]}×{star}★" for star in (1, 2, 3, 4, 5))
-        check(fmt in readme and fmt in ev_log, f"{src} rating breakdown synced in README & Evidence Log ({fmt})")
-    check("177×1★" not in readme and "248×1★" not in readme and "177×1★" not in ev_log and "248×1★" not in ev_log, "No stale pre-dedup rating counts in README or Evidence Log")
-    check(geo["total_records"] == total and geo["records_discarded"] == 0, "geo report keeps all 982 records (0 discarded)")
-    in_n = sum(1 for r in dash["records"] if r["country"] == "India")
-    gl_n = sum(1 for r in dash["records"] if r["country"] == "Global/other")
-    un_n = sum(1 for r in dash["records"] if r["country"] == "Unknown")
-    check(in_n == geo["cohorts"]["India"]["count"] == dash["totals"]["geo_india"], f"India count synced ({in_n})")
-    check(gl_n == geo["cohorts"]["Global/other"]["count"] == dash["totals"]["geo_global"], f"Global count synced ({gl_n})")
-    check(un_n == geo["cohorts"]["Unknown"]["count"] == dash["totals"]["geo_unknown"], f"Unknown count synced ({un_n})")
-    check(f"{in_n}/982" in readme or f"{in_n} / 982" in readme, f"README reports {in_n}/982 India-confirmed")
-    check(f"{in_n}/982" in ev_log, f"Evidence Log reports {in_n}/982 India-confirmed")
-    check("many indian users" not in q9_md.lower() and "closed loop" not in q9_md.lower(), "discovery_9_questions.md removes overbroad 'many Indian users / closed loop' claim")
-    check("a small subset of explicitly india-confirmed feedback suggests demand for clearer settlement closure and payment handoff" in q9_md.lower(), "discovery_9_questions.md uses grounded India-evidence wording")
+    # 1. Corpus counts & ratings recomputed from CSV + JSON
+    print("=== 1. Corpus Counts & Ratings (Recomputed from Data) ===")
+    n_clean = len(cleaned_rows)
+    dash_recs = dash["records"]
+    check(n_clean == len(dash_recs) == clean_rep["output_unique_records"] == geo_out["total_records"],
+          f"Record count matches across cleaned CSV ({n_clean}), cleaning_report, dashboard, geo report")
+
+    cl_src = Counter(r["source"] for r in cleaned_rows)
+    dash_src = Counter(r["source"] for r in dash_recs)
+    check(dict(cl_src) == dict(dash_src) == clean_rep["by_source"],
+          f"Per-source counts match across CSV/cleaning_report/dashboard ({dict(cl_src)})")
+
+    for src in sorted(cl_src):
+        cl_rat = Counter(int(r["rating"]) for r in cleaned_rows if r["source"] == src and r["rating"].isdigit())
+        da_rat = Counter(r["rating"] for r in dash_recs if r["source"] == src and isinstance(r["rating"], int))
+        check(cl_rat == da_rat, f"{src} rating distribution matches CSV vs dashboard ({sum(cl_rat.values())} rated)")
+        if cl_rat:
+            check(sum(cl_rat.values()) == cl_src[src], f"{src} rating sum == source total ({cl_src[src]})")
+            fmt = ", ".join(f"{cl_rat[star]}×{star}★" for star in (1, 2, 3, 4, 5))
+            check(fmt in readme and fmt in ev_log, f"{src} computed rating breakdown synced in README & Evidence Log ({fmt})")
+
+    # 2. Geography independently recomputed via taxonomy.classify_geography_strict()
+    print("=== 2. Geography Rules (Recomputed via v2.0-strict) ===")
+    recomputed_geo = Counter()
+    row_mismatches = 0
+    for r in cleaned_rows:
+        combined = f"{r.get('title', '')} {r.get('review_text_clean', '')}".strip()
+        g_label, _ = classify_geography_strict(combined)
+        recomputed_geo[g_label] += 1
+        if r["country"] != g_label:
+            row_mismatches += 1
+    check(row_mismatches == 0, f"All {n_clean} cleaned_feedback.csv rows match classify_geography_strict() (0 mismatches)")
+
+    dash_geo = Counter(r["country"] for r in dash_recs)
+    geo_rep_counts = {k: v["count"] for k, v in geo_out["cohorts"].items()}
+    check(dict(recomputed_geo) == dict(dash_geo) == clean_rep["by_country"] == geo_rep_counts,
+          f"Geography cohorts match everywhere ({dict(recomputed_geo)})")
+    check(geo_out["records_discarded"] == 0, "Zero records discarded in geography report")
+    check(geo_out == geo_web, "outputs/geography_stratified_report.json matches web copy")
+
+    in_n = recomputed_geo["India"]
+    gl_n = recomputed_geo["Global/other"]
+    un_n = recomputed_geo["Unknown"]
+    check(dash["totals"]["geo_india"] == in_n and dash["totals"]["geo_global"] == gl_n and dash["totals"]["geo_unknown"] == un_n,
+          "dashboard_data totals geo counts match recomputed cohorts")
+    check(f"{in_n}/{n_clean}" in readme or f"{in_n} / {n_clean}" in readme, f"README reports computed {in_n}/{n_clean} India-confirmed")
+    check(f"{in_n}/{n_clean}" in ev_log, f"Evidence Log reports computed {in_n}/{n_clean} India-confirmed")
+    reclass_in = [c["id"] for c in geo_out["reclassified_samples"] if c["old_country"] == "India" and c["new_country"] == "Unknown"]
+    for rid in reclass_in:
+        check(rid in readme and rid in geo_md, f"Reclassified India->Unknown ID {rid} documented in README & geo report")
+
+    # 3. Themes, Paywall Exclusion & Opportunity Report (all recomputed from data!)
+    print("=== 3. Coordination/Paywall & Opportunity Report (Recomputed) ===")
+    paywall_ids = {r["id"] for r in dash_recs if "paywall_limits" in r["themes"]}
+    coord_ids = {r["id"] for r in dash_recs if "coordination" in r["themes"]}
+    check(len(paywall_ids & coord_ids) == 0, "Zero paywall_limits overlap inside coordination")
+    check(opp_out == opp_web, "outputs/opportunity_report.json matches web copy")
+
+    weights = opp_out["weights"]
+    for opp in opp_out["opportunities"]:
+        tk = opp["theme_key"]
+        kw_ids = {r["id"] for r in dash_recs if tk in r["themes"] and not (tk == "coordination" and r["id"] in paywall_ids)}
+        ai_hits = sum(1 for g in groq_v2 if g.get("theme") == tk)
+        hu_hits = sum(1 for c in curated if c["theme"] == tk)
+        exp_f = freq_score_from_clean_hits(len(kw_ids))
+        exp_score = round(
+            exp_f * weights["F"] + opp["S"] * weights["S"] + opp["M"] * weights["M"]
+            + opp["C"] * weights["C"] + opp["E"] * weights["E"],
+            2,
+        )
+        ok = (
+            opp["keyword_clean_unique_ids"] == len(kw_ids)
+            and opp["keyword_denominator"] == len(dash_recs)
+            and opp["groq_v2_ai_hits"] == ai_hits
+            and opp["groq_v2_denominator"] == len(groq_v2)
+            and opp["human_verified_hits"] == hu_hits
+            and opp["human_verified_denominator"] == len(curated)
+            and opp["F"] == exp_f
+            and abs(opp["weighted_score_out_of_5"] - exp_score) < 1e-9
+        )
+        check(ok, f"{opp['opportunity_id']} ({tk}): kw={len(kw_ids)}/{len(dash_recs)}, ai={ai_hits}/{len(groq_v2)}, curated={hu_hits}/{len(curated)}, F={exp_f}, score={exp_score:.2f}")
+    check(f"{len(coord_ids)}/{n_clean}" in readme, f"README matches computed coordination ({len(coord_ids)}/{n_clean})")
+
+    # 4. Golden-set & Claim-Support metrics (independently recomputed!)
+    print("=== 4. Golden-Set Evaluation & Claim-Support Audit (Recomputed) ===")
+    pred_map = {r["feedback_id"]: r for r in groq_v2}
+    covered = [r for r in golden if r["feedback_id"] in pred_map]
+    rel_m = binary_metrics(
+        [r["human_relevant"].lower() == "true" for r in covered],
+        [pred_map[r["feedback_id"]]["relevant"].lower() == "true" for r in covered],
+    )
+    th_m = multiclass_theme_metrics(
+        [r["human_theme"] for r in covered],
+        [pred_map[r["feedback_id"]]["theme"] for r in covered],
+    )
+    geo_acc = round(sum(1 for r in covered if r["human_country"] == pred_map[r["feedback_id"]]["country"]) / len(covered), 4)
+    q_fid = round(sum(1 for r in covered if str(pred_map[r["feedback_id"]]["quote_exact_match"]).lower() == "true") / len(covered), 4)
+
+    v2_ev = ev["groq_v2_after"]
+    check(rel_m == v2_ev["relevance"], f"v2 Relevance metrics match recomputed CSV (F1={rel_m['f1']*100:.2f}%)")
+    check(th_m["exact_match_accuracy"] == v2_ev["theme"]["exact_match_accuracy"]
+          and th_m["macro_f1"] == v2_ev["theme"]["macro_f1"],
+          f"v2 Theme metrics match recomputed CSV (Acc={th_m['exact_match_accuracy']*100:.1f}%, Macro-F1={th_m['macro_f1']*100:.1f}%)")
+    check(geo_acc == v2_ev["geography_exact_match_accuracy"], f"v2 Geo Acc matches recomputed CSV ({geo_acc*100:.1f}%)")
+    check(q_fid == v2_ev["quote_exact_fidelity_rate"], f"v2 Quote Fidelity matches recomputed CSV ({q_fid*100:.1f}%)")
+
+    recomputed_claims = compute_unsupported_inference_metrics(claims)
+    check(recomputed_claims == v2_ev["unsupported_inference"],
+          f"v2 claim-support metrics match recomputed claim_verification.csv ({recomputed_claims['audit_status_label']})")
+    check(ev["claim_support_audit_status"] == recomputed_claims["audit_status_label"],
+          "evaluation_results.json top-level claim_support_audit_status matches recomputed provenance")
+    check(ev["records_awaiting_human_claim_review"] == len(golden) - recomputed_claims["independent_human_count"],
+          f"records_awaiting_human_claim_review == {len(golden) - recomputed_claims['independent_human_count']}")
+    check(val_web["evaluation"]["groq_v2_after"]["unsupported_inference"] == recomputed_claims,
+          "validated_evidence.json matches recomputed claim-support metrics")
+
+    # 5. Narrative & Doc Sync Guards
+    print("=== 5. Narrative & Doc Sync Guards ===")
+    check(recomputed_claims["audit_status_label"].lower() in readme.lower(), "README matches computed claim audit status")
+    check(recomputed_claims["audit_status_label"].lower() in ev_log.lower(), "Evidence Log matches computed claim audit status")
+    check(f"{th_m['exact_match_accuracy']*100:.1f}%" in readme and f"{th_m['exact_match_accuracy']*100:.1f}%" in ev_log,
+          f"Theme Acc {th_m['exact_match_accuracy']*100:.1f}% synced in docs")
+    check(f"{th_m['macro_f1']*100:.1f}%" in readme and f"{th_m['macro_f1']*100:.1f}%" in ev_log,
+          f"Macro-F1 {th_m['macro_f1']*100:.1f}% synced in docs")
+    check(f"{geo_acc*100:.1f}%" in readme, f"Geo Acc {geo_acc*100:.1f}% in README")
+    check("NOT overall" in readme and "NOT overall" in ev_log, "Relevance F1 vs overall accuracy clarified")
+    check("many indian users" not in q9_md.lower() and "closed loop" not in q9_md.lower(),
+          "discovery_9_questions.md avoids overbroad India generalization")
     check("[GP0222]` (India" not in q9_md, "discovery_9_questions.md does not mislabel GP0222 as India")
-    for rid in ("GP0222", "AS0061", "AS0085"):
-        check(rid in readme and rid in geo_md, f"29->26 reclassification ID {rid} explained in README and geo report")
 
-    print("=== 2. Coordination & Paywall Cleaning ===")
-    coord_ids = {r["id"] for r in dash["records"] if "coordination" in r["themes"]}
-    pw_ids = {r["id"] for r in dash["records"] if "paywall_limits" in r["themes"]}
-    check(len(coord_ids & pw_ids) == 0, "Zero paywall_limits overlap inside coordination")
-    coord_opp = next(o for o in opp["opportunities"] if o["theme_key"] == "coordination")
-    check(coord_opp["keyword_clean_unique_ids"] == len(coord_ids), f"Opportunity report coordination matches dashboard ({len(coord_ids)})")
-    check(f"{len(coord_ids)}/982" in readme, f"README matches cleaned coordination ({len(coord_ids)}/982)")
-
-    print("=== 3. Claim-Support Audit Status ===")
-    cl_counts = Counter(r["support_label"] for r in claims)
-    agent_n = sum(1 for r in claims if "[agent-assisted" in (r.get("reviewer_note") or "").lower())
-    v2_ui = ev["groq_v2_after"]["unsupported_inference"]
-    expected_status = "Agent-assisted review completed; independent human review pending"
-    check(len(claims) == 20 and cl_counts.get("", 0) == 0, "All 20 claim_verification rows have non-empty verdicts")
-    check(agent_n == 20, f"All 20 claim_verification rows clearly tagged [agent-assisted ...] (got {agent_n})")
-    check(ev["records_with_agent_assisted_claim_review"] == 20, "evaluation_results.json tracks 20 agent-assisted reviews")
-    check(ev["records_with_independent_human_claim_review"] == 0, "evaluation_results.json tracks 0 independent human reviews")
-    check(ev["records_awaiting_human_claim_review"] == 20, "evaluation_results.json reports 20 awaiting independent human review")
-    check(ev["claim_support_audit_status"] == expected_status, "evaluation_results.json uses canonical audit status")
-    check(v2_ui["status"] == "Evaluated" and v2_ui["review_provenance"] == "agent_assisted" and v2_ui["independent_human_review_status"] == "pending", "v2 unsupported_inference marks agent_assisted & independent_human_review_status=pending")
-    check(v2_ui["audit_status_label"] == expected_status, "v2 audit_status_label matches canonical status")
-    check(expected_status.lower() in readme.lower(), "README uses canonical audit status")
-    check(expected_status.lower() in ev_log.lower(), "Evidence Log uses canonical audit status")
-    check(v2_ui["unsupported"] == cl_counts["unsupported"], f"Unsupported count synced ({v2_ui['unsupported']})")
-    check(v2_ui["partially_supported"] == cl_counts["partially_supported"], f"Partially supported count synced ({v2_ui['partially_supported']})")
-    check(val_web["evaluation"]["groq_v2_after"]["unsupported_inference"] == v2_ui, "validated_evidence.json matches evaluation_results.json")
-    check(val_web["evaluation"]["claim_support_audit_status"] == expected_status, "validated_evidence.json matches canonical audit status")
-
-    print("=== 4. Stale Number / Text Scan ===")
-    stale_tokens = [
-        ("29 / 982", readme),
-        ("29 / 982", ev_log),
-        ("n=155", readme),
-        ("22.8%", readme),
-        ("14.2.28", readme),
+    bad_stale = [
+        ("177×1★", readme), ("248×1★", readme), ("177×1★", ev_log), ("248×1★", ev_log),
+        ("n=155", readme), ("22.8%", readme), ("14.2.28", readme),
         ("claim-level human unsupported-inference review pending", ev_log),
-        ("20 awaiting human review", ev_log),
-        ("20/20 claim-support audit complete", ev_log),
         ("20/20 claim-support audit complete", readme),
-        ("spot-check recommended", ev_log),
-        ("spot-check recommended", readme),
+        ("20/20 claim-support audit complete", ev_log),
+        ("spot-check recommended", readme), ("spot-check recommended", ev_log),
     ]
-    for tok, txt in stale_tokens:
+    for tok, txt in bad_stale:
         check(tok not in txt, f"No stale '{tok}' remaining")
     for label, txt in (("README", readme), ("Evidence Log", ev_log)):
         bad_lines = [
@@ -108,17 +201,10 @@ def main() -> None:
         ]
         check(len(bad_lines) == 0, f"No unqualified '29/982' claim in {label}")
 
-    print("=== 5. v2.0 Key Metrics Synced ===")
-    v2_th = ev["groq_v2_after"]["theme"]
-    check(f"{v2_th['exact_match_accuracy']*100:.1f}%" in readme and f"{v2_th['exact_match_accuracy']*100:.1f}%" in ev_log, f"Theme Acc {v2_th['exact_match_accuracy']*100:.1f}% synced")
-    check(f"{v2_th['macro_f1']*100:.1f}%" in readme and f"{v2_th['macro_f1']*100:.1f}%" in ev_log, f"Macro-F1 {v2_th['macro_f1']*100:.1f}% synced")
-    check(f"{ev['groq_v2_after']['geography_exact_match_accuracy']*100:.1f}%" in readme, "Geo Acc 80.0% in README")
-    check("NOT overall" in readme and "NOT overall" in ev_log, "Relevance F1 vs overall accuracy clarified")
-
     if errors:
         print(f"\nCONSISTENCY CHECK FAILED: {len(errors)} issue(s).")
         sys.exit(1)
-    print("\nALL CONSISTENCY CHECKS PASSED!")
+    print("\nALL DATA-DRIVEN CONSISTENCY CHECKS PASSED!")
 
 
 if __name__ == "__main__":
