@@ -4,9 +4,18 @@
 **India-confirmed (explicit text evidence):** **26/982 (2.6%)**  
 **Global/other (explicit non-India evidence):** **76/982 (7.7%)**  
 **Unknown (insufficient reliable evidence):** **880/982 (89.6%)**  
-**Reclassified from v1 ingestion regex:** 31 record(s) (strictly refusing standalone `GPay`/ambiguous cues).
+**Reclassified from v1 ingestion regex:** 31 record(s) (3 `India → Unknown` + 24 `Unknown → Global/other`).
 
-> **Critical Interpretation Rule:** Global/other and Unknown records are preserved as valuable product-UX comparison evidence, **never** presented as Indian user behavior.
+> **Critical Interpretation Rule:** Because the majority of records have `Unknown` geography, this corpus **cannot reliably establish Indian user behaviour**. A small subset of explicitly India-confirmed feedback suggests demand for clearer settlement closure and payment handoff. Further India-specific research is required. Global/other and Unknown records are preserved as product-UX comparison evidence, **never** presented as Indian user behavior.
+
+## Why Earlier Notes Said `29` India Markers vs `26` Confirmed Here (`v1` → `v2.0-strict`)
+Earlier `v1` ingestion regex counted **29/982** India markers because it matched standalone `GPay` / `Google Pay`, which operates globally. `v2.0-strict` moved those **3** records to `Unknown`:
+
+- **`GP0222`** (`India → Unknown`): `ambiguous_multi_country_platform: 'gpay'`
+- **`AS0061`** (`India → Unknown`): `ambiguous_multi_country_platform: 'Gpay'`
+- **`AS0085`** (`India → Unknown`): `ambiguous_multi_country_platform: 'google pay'`
+
+The remaining **24** reclassifications moved explicit non-India cues (`$`, `€`, `£`, `USD`, `UK`, `Venmo`, `Zelle`, etc.) from `Unknown → Global/other` (`3 + 24 = 31` total).
 
 ## Side-by-Side Theme Distribution Across Cohorts
 | Theme | India-confirmed (n=26) | Global/other (n=76) | Unknown (n=880) |

@@ -20,6 +20,8 @@ def main() -> None:
     claims = list(csv.DictReader((ROOT / "evaluation/claim_verification.csv").open(encoding="utf-8")))
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     ev_log = (ROOT / "docs/ai_evidence_log.md").read_text(encoding="utf-8")
+    q9_md = (ROOT / "outputs/discovery_9_questions.md").read_text(encoding="utf-8")
+    geo_md = (ROOT / "outputs/geography_stratified_report.md").read_text(encoding="utf-8")
 
     errors: list[str] = []
 
@@ -42,6 +44,11 @@ def main() -> None:
     check(un_n == geo["cohorts"]["Unknown"]["count"] == dash["totals"]["geo_unknown"], f"Unknown count synced ({un_n})")
     check(f"{in_n}/982" in readme or f"{in_n} / 982" in readme, f"README reports {in_n}/982 India-confirmed")
     check(f"{in_n}/982" in ev_log, f"Evidence Log reports {in_n}/982 India-confirmed")
+    check("many indian users" not in q9_md.lower() and "closed loop" not in q9_md.lower(), "discovery_9_questions.md removes overbroad 'many Indian users / closed loop' claim")
+    check("a small subset of explicitly india-confirmed feedback suggests demand for clearer settlement closure and payment handoff" in q9_md.lower(), "discovery_9_questions.md uses grounded India-evidence wording")
+    check("[GP0222]` (India" not in q9_md, "discovery_9_questions.md does not mislabel GP0222 as India")
+    for rid in ("GP0222", "AS0061", "AS0085"):
+        check(rid in readme and rid in geo_md, f"29->26 reclassification ID {rid} explained in README and geo report")
 
     print("=== 2. Coordination & Paywall Cleaning ===")
     coord_ids = {r["id"] for r in dash["records"] if "coordination" in r["themes"]}
@@ -74,9 +81,7 @@ def main() -> None:
     print("=== 4. Stale Number / Text Scan ===")
     stale_tokens = [
         ("29 / 982", readme),
-        ("29/982", readme),
         ("29 / 982", ev_log),
-        ("29/982", ev_log),
         ("n=155", readme),
         ("22.8%", readme),
         ("14.2.28", readme),
@@ -89,6 +94,12 @@ def main() -> None:
     ]
     for tok, txt in stale_tokens:
         check(tok not in txt, f"No stale '{tok}' remaining")
+    for label, txt in (("README", readme), ("Evidence Log", ev_log)):
+        bad_lines = [
+            ln.strip() for ln in txt.splitlines()
+            if "29/982" in ln and not any(k in ln.lower() for k in ("v1", "legacy", "earlier"))
+        ]
+        check(len(bad_lines) == 0, f"No unqualified '29/982' claim in {label}")
 
     print("=== 5. v2.0 Key Metrics Synced ===")
     v2_th = ev["groq_v2_after"]["theme"]

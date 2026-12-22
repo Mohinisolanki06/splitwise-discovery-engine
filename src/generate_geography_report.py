@@ -36,15 +36,16 @@ def main() -> None:
     for r in records:
         full_text = f"{r.get('title', '')} {r.get('text', '')}".strip()
         strict_geo, strict_ev = classify_geography_strict(full_text)
-        if strict_geo != r.get("country"):
+        old_country = r.get("country_v1_ingestion", r.get("country"))
+        if strict_geo != old_country:
             reclassified_changes.append({
                 "id": r["id"],
-                "old_country": r.get("country"),
+                "old_country": old_country,
                 "new_country": strict_geo,
                 "evidence": strict_ev,
                 "excerpt": full_text[:100],
             })
-        r["country_v1_ingestion"] = r.get("country")
+        r["country_v1_ingestion"] = old_country
         r["country"] = strict_geo
         r["geography_evidence"] = strict_ev
         cohorts[strict_geo].append(r)
@@ -134,6 +135,9 @@ def main() -> None:
         w.writeheader()
         w.writerows(csv_rows)
 
+    india_to_unknown = [c for c in reclassified_changes if c["old_country"] == "India" and c["new_country"] == "Unknown"]
+    unknown_to_global = [c for c in reclassified_changes if c["old_country"] == "Unknown" and c["new_country"] == "Global/other"]
+
     md_lines = [
         "# Geography-Stratified Evidence Report (`v2.0-strict`)",
         "",
@@ -141,9 +145,16 @@ def main() -> None:
         f"**India-confirmed (explicit text evidence):** **{len(cohorts['India'])}/{total} ({cohort_summaries['India']['share_of_corpus_pct']}%)**  ",
         f"**Global/other (explicit non-India evidence):** **{len(cohorts['Global/other'])}/{total} ({cohort_summaries['Global/other']['share_of_corpus_pct']}%)**  ",
         f"**Unknown (insufficient reliable evidence):** **{len(cohorts['Unknown'])}/{total} ({cohort_summaries['Unknown']['share_of_corpus_pct']}%)**  ",
-        f"**Reclassified from v1 ingestion regex:** {len(reclassified_changes)} record(s) (strictly refusing standalone `GPay`/ambiguous cues).",
+        f"**Reclassified from v1 ingestion regex:** {len(reclassified_changes)} record(s) ({len(india_to_unknown)} `India → Unknown` + {len(unknown_to_global)} `Unknown → Global/other`).",
         "",
-        "> **Critical Interpretation Rule:** Global/other and Unknown records are preserved as valuable product-UX comparison evidence, **never** presented as Indian user behavior.",
+        "> **Critical Interpretation Rule:** Because the majority of records have `Unknown` geography, this corpus **cannot reliably establish Indian user behaviour**. A small subset of explicitly India-confirmed feedback suggests demand for clearer settlement closure and payment handoff. Further India-specific research is required. Global/other and Unknown records are preserved as product-UX comparison evidence, **never** presented as Indian user behavior.",
+        "",
+        "## Why Earlier Notes Said `29` India Markers vs `26` Confirmed Here (`v1` → `v2.0-strict`)",
+        f"Earlier `v1` ingestion regex counted **{len(cohorts['India']) + len(india_to_unknown)}/{total}** India markers because it matched standalone `GPay` / `Google Pay`, which operates globally. `v2.0-strict` moved those **{len(india_to_unknown)}** records to `Unknown`:",
+        "",
+        *[f"- **`{c['id']}`** (`{c['old_country']} → {c['new_country']}`): `{c['evidence']}`" for c in india_to_unknown],
+        "",
+        f"The remaining **{len(unknown_to_global)}** reclassifications moved explicit non-India cues (`$`, `€`, `£`, `USD`, `UK`, `Venmo`, `Zelle`, etc.) from `Unknown → Global/other` (`{len(india_to_unknown)} + {len(unknown_to_global)} = {len(reclassified_changes)}` total).",
         "",
         "## Side-by-Side Theme Distribution Across Cohorts",
         "| Theme | India-confirmed (n=" + str(len(cohorts["India"])) + ") | Global/other (n=" + str(len(cohorts["Global/other"])) + ") | Unknown (n=" + str(len(cohorts["Unknown"])) + ") |",

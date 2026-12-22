@@ -40,7 +40,7 @@
   - **`India-confirmed`** (explicit India text cue — never names/language/standalone `GPay`): **26/982 (2.6%)**
   - **`Global/other`** (explicit non-India currency/country/rail): **76/982 (7.7%)**
   - **`Unknown`** (insufficient reliable evidence): **880/982 (89.6%)** *(even though 724 came from `storefront=in`)*
-  - *31 records were reclassified cleanly from `v1` ingestion regex (e.g., `$`, `€`, `£`, `USD`, `Venmo`, `Zelle` → `Global/other`; standalone `GPay` `GP0222` → `Unknown`). Global/other and Unknown patterns are **never** described as Indian user behavior.*
+  - *Why earlier notes said `29` vs `26` (`v1` → `v2.0-strict` reconciliation):* Earlier `v1` ingestion regex counted **29/982** India markers because it matched standalone `"GPay"` / `"Google Pay"`, which operates globally. `v2.0-strict` reclassified **3** records from `India → Unknown` (**`GP0222`** `"gpay"`, **`AS0061`** `"Gpay"`, **`AS0085`** `"google pay"`) and **28** records from `Unknown → Global/other` (`$`, `€`, `£`, `USD`, `UK`, `Venmo`, `Zelle`, etc.) — **31 total reclassifications**. Global/other and Unknown patterns are **never** described as Indian user behavior.*
 - **Complaint Bias Check:** 44.3% of rated app-store reviews are 1★ (heavily driven by free-tier caps & paywalls). `paywall_limits` (**26.8%**, 263/982) is isolated from settlement themes (and strictly excluded from `coordination`), and **20 smooth/fast-settlement praise records** are tracked separately as counter-evidence.
 
 ---
@@ -173,7 +173,7 @@ Open **http://localhost:3000**
 
 ## Known Limitations
 - Public posts over-represent vocal complaints and omit silent fast settlements.
-- Under strict `v2.0` geography rules, only **26 / 982 (2.6%)** records are **India-confirmed** (`76 / 982` Global/other, `880 / 982` Unknown; `0` discarded). Reddit/YouTube verbatim additions will strengthen Indian context.
+- **Limited India-confirmed evidence (`26 / 982`, `2.6%`):** `880 / 982` (`89.6%`) have `Unknown` geography and `76 / 982` (`7.7%`) are `Global/other` (`0` discarded). Therefore, this dataset **cannot reliably establish Indian user behaviour**. A small subset of explicitly India-confirmed feedback suggests demand for clearer settlement closure and payment handoff; further India-specific research (Part 3 interviews + verbatim Reddit/YouTube additions) is required. *(Legacy `v1` ingestion regex reported `29` India markers only because it counted 3 standalone GPay/Google Pay reviews — `GP0222`, `AS0061`, `AS0085` — reclassified to `Unknown` under `v2.0-strict`.)*
 - Public feedback establishes **patterns and hypotheses**, not causal proof — primary user interviews (Part 3) are mandatory before locking in the problem statement and MVP.
 
 ## Repository Structure

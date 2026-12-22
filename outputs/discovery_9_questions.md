@@ -6,9 +6,10 @@
 - **954 analytical-ready** records (`28` ultra-short low-info records flagged).
 - **30 deeply analysed, verbatim-verified structured extractions** (`100%` quote fidelity).
 - **20-record frozen golden set (`golden-20-frozen-v1`, SHA-256 unchanged):** Baseline theme acc `45.0%` (macro-F1 `45.1%`) → Groq `v1.0` `50.0%` (macro-F1 `43.6%`, geo `65.0%`) → **Groq `v2.0` (`openai/gpt-oss-120b`): Theme Acc `70.0%`, Macro-P/R `75.9%`, Macro-F1 `72.2%`, Geo Acc `80.0%`, Quote Fidelity `95.0%`, binary Relevance F1 `97.0%` (NOT overall accuracy), Claim Audit Unsupported `5.0% (1/20)` / Partially Supported `25.0% (5/20)`**.
+- **Geography split (`v2.0-strict`, 0 discarded):** **`26/982 (2.6%)` India-confirmed**, **`76/982 (7.7%)` Global/other**, **`880/982 (89.6%)` Unknown**. *(Earlier `v1` ingestion regex counted `29/982` India markers because it matched standalone `"GPay"`/`"Google Pay"`, which operates globally; `v2.0-strict` reclassified `GP0222`, `AS0061`, and `AS0085` to `Unknown`.)*
 - *Separate non-verbatim context:* 9 indexed Reddit search-synthesis notes (direct Reddit JSON=403 / RSS=429 respected, excluded from counts).
 
-> **Honesty Caveat:** Public posts over-represent vocal complaints (44.3% 1-star) and paywall anger (26.8%, 263/982; excluded from `coordination`, leaving `8/982`). Silent fast settlements leave minimal trace. Hypotheses below **must be validated in Part 3 primary interviews** — public feedback reveals patterns, not population prevalence or causation.
+> **Honesty Caveat:** Public posts over-represent vocal complaints (44.3% 1-star) and paywall anger (26.8%, 263/982; excluded from `coordination`, leaving `8/982`). Silent fast settlements leave minimal trace. Because **89.6% (`880/982`) have unknown geography** and only **2.6% (`26/982`) are India-confirmed**, this dataset **cannot reliably establish Indian user behaviour** on its own. Hypotheses below **must be validated in Part 3 India-specific primary interviews**.
 
 ---
 
@@ -17,9 +18,9 @@
   - `[AS0402]` (India, 5★): *"my whole batch went on a trip to Goa, this app helped keep tabs on our split when we went out, just makes life easier and stress free"*
   - `[HN0131]` (Flatmates): *"Splitwise has been an argument saver for dividing up rent... unless you're using some type of 'unbiased' tool."*
   - `[AS0377]` (India, 5★): *"transaction added in transaction ledger for audit purpose."*
-- **Expected next step (critical expectation gap!):** Many Indian users expect a *closed loop* — either an automatic final tally or direct handoff to GPay/PhonePe/UPI:
-  - `[AS0088]` (India, 1★): *"I thought for the split clear it will redirect to google pay or phone pe it does not do that and i have to call them and say i am paying now to settle the payment or message."*
-  - `[GP0222]` (India, 1★): *"it just documents everything, we've to calculate in the end. better to use the split feature available in gpay than use this."*
+- **Expected next step (tentative closure/handoff signal):** A small subset of explicitly India-confirmed feedback suggests demand for clearer settlement closure and payment handoff. Further India-specific research is required.
+  - `[AS0088]` (India-confirmed — `"phone pe"`, 1★): *"I thought for the split clear it will redirect to google pay or phone pe it does not do that and i have to call them and say i am paying now to settle the payment or message."*
+  - `[GP0222]` (Unknown under `v2.0-strict` — standalone `"gpay"`, 1★; *previously tagged India in `v1`*): *"it just documents everything, we've to calculate in the end. better to use the split feature available in gpay than use this."*
 
 ### Q2. What happens between an expense being added and it being settled?
 - **Four distinct patterns emerge:**
