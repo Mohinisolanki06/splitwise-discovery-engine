@@ -35,16 +35,22 @@ export default function PrioritisationPage() {
           norm;
         return { ...c, liveScore: Number(score.toFixed(2)) };
       })
-      .sort((a, b) => b.liveScore - a.liveScore);
+      .sort((a, b) => b.liveScore - a.liveScore || b.human_verified_hits - a.human_verified_hits);
   }, [weights, totalWeight]);
 
   const exportCsv = () => {
     const headers = [
       "opportunity_id",
       "potential_opportunity",
-      "corpus_keyword_hits_n982",
-      "corpus_keyword_pct",
-      "curated_verified_count_n30",
+      "keyword_clean_unique_ids",
+      "keyword_denominator",
+      "keyword_pct",
+      "groq_v2_ai_hits",
+      "groq_v2_denominator",
+      "groq_v2_pct",
+      "human_verified_hits",
+      "human_verified_denominator",
+      "human_verified_pct",
       "severity_high",
       "metric_relevance",
       "controllability",
@@ -60,28 +66,29 @@ export default function PrioritisationPage() {
     const esc = (v: unknown) => `"${String(v ?? "").replaceAll('"', '""')}"`;
     const rows = [
       headers.join(","),
-      ...ranked.map((r) => headers.map((h) => esc((r as unknown as Record<string, unknown>)[h])).join(",")),
+      ...ranked.map((r) =>
+        headers.map((h) => esc((r as unknown as Record<string, unknown>)[h])).join(",")
+      ),
     ];
     const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "splitwise_opportunity_comparison.csv";
+    a.download = "splitwise_opportunity_comparison_cleaned.csv";
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
     <div className="space-y-6">
-      {/* Unbiased discovery highlight */}
+      {/* Cleaning verification notice */}
       <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-4 text-xs leading-relaxed text-slate-800">
-        <strong>Unbiased Ranking Finding:</strong> On the collected real dataset (
-        <code>n={opportunityReport.denominator_corpus}</code> corpus,{" "}
-        <code>n={opportunityReport.denominator_curated}</code> deeply verified extractions),{" "}
-        <strong>Trust in balance accuracy (4.45/5)</strong> and{" "}
-        <strong>Balance clarity (4.00/5)</strong> currently score <em>higher</em> than initial
-        hypothesis <strong>H6 / Settlement responsibility (3.65/5)</strong> — showing why we
-        investigate broadly instead of pre-deciding the problem before Part 3 interviews.
+        <strong>Paywall Noise Removed &amp; Three Evidence Pools Separated:</strong>{" "}
+        {opportunityReport.cleaning_note} All percentages display their exact denominator:
+        <strong> Keyword Cleaned (<code>n={opportunityReport.denominator_corpus}</code>)</strong>,{" "}
+        <strong>Groq v2.0 AI-Classified (<code>n={opportunityReport.denominator_groq_v2}</code>)</strong>, and{" "}
+        <strong>Human-Verified Full-Text (<code>n={opportunityReport.denominator_curated}</code>)</strong>.{" "}
+        Frequency score <code>F</code> is computed programmatically ({opportunityReport.frequency_scoring_rule}).
       </div>
 
       {/* Formula & sliders */}
@@ -91,7 +98,7 @@ export default function PrioritisationPage() {
             <SlidersHorizontal className="h-4 w-4 text-brand-600" />
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
-                5-Dimension Opportunity Comparison Matrix
+                5-Dimension Opportunity Comparison Matrix (Cleaned)
               </h2>
               <p className="text-xs text-slate-500">
                 Default formula: Score = 0.20F + 0.20S + 0.25M + 0.20C + 0.15E (out of 5.0). Adjust
@@ -118,7 +125,7 @@ export default function PrioritisationPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {(
             [
-              ["F", "Frequency (in sample)"],
+              ["F", "Frequency (cleaned unique hits)"],
               ["S", "Severity"],
               ["M", "7-Day Metric Relevance"],
               ["C", "Controllability (Constraints)"],
@@ -186,14 +193,16 @@ export default function PrioritisationPage() {
         </div>
       </section>
 
-      {/* Full evidence-backed comparison table with clickable IDs */}
+      {/* Full evidence-separated comparison table */}
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Rank / Potential Opportunity</th>
-                <th className="px-3 py-3 text-right">Evidence Count</th>
+                <th className="px-3 py-3 text-right">Cleaned Keyword<br />(Unique / n=982)</th>
+                <th className="px-3 py-3 text-right">Groq v2.0 AI<br />(n=20)</th>
+                <th className="px-3 py-3 text-right">Human Verified<br />(n=30)</th>
                 <th className="px-3 py-3">Severity / Metric</th>
                 <th className="px-2 py-3 text-center">F/S/M/C/E</th>
                 <th className="px-3 py-3 text-right">Score</th>
@@ -207,7 +216,7 @@ export default function PrioritisationPage() {
                   : [];
                 return (
                   <tr key={c.opportunity_id} className="align-top hover:bg-slate-50/70">
-                    <td className="max-w-sm px-4 py-3.5">
+                    <td className="max-w-xs px-4 py-3.5">
                       <div className="flex items-center gap-2">
                         <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-700">
                           {idx + 1}
@@ -231,12 +240,24 @@ export default function PrioritisationPage() {
                         ))}
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3.5 text-right text-[11px]">
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-[11px]">
                       <div className="font-semibold text-slate-900">
-                        {c.corpus_keyword_hits_n982} ({c.corpus_keyword_pct}%)
+                        {c.keyword_clean_unique_ids}/{c.keyword_denominator}
+                      </div>
+                      <div className="text-slate-500">({c.keyword_pct}%)</div>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-[11px]">
+                      <div className="font-semibold text-blue-800">
+                        {c.groq_v2_ai_hits}/{c.groq_v2_denominator}
+                      </div>
+                      <div className="text-slate-500">({c.groq_v2_pct}%)</div>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right font-mono text-[11px]">
+                      <div className="font-semibold text-teal-800">
+                        {c.human_verified_hits}/{c.human_verified_denominator}
                       </div>
                       <div className="text-slate-500">
-                        {c.curated_verified_count_n30} verified · {c.curated_india_count} IN
+                        ({c.human_verified_pct}%) · {c.human_india_count} IN
                       </div>
                     </td>
                     <td className="px-3 py-3.5 text-[11px]">
@@ -273,10 +294,10 @@ export default function PrioritisationPage() {
           </table>
         </div>
         <div className="border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] text-slate-500">
-          Corpus counts come from preliminary keyword rules (n=982; caveat: 45% golden-set theme
-          accuracy — Coordination is inflated by paywall countdowns). Verified counts come from
-          30 deeply read, 100%-quote-verified records. Replace working 1–5 scores after full Groq
-          LLM run + Part 3 primary interviews.
+          {opportunityReport.paywall_unique_ids_total}/{opportunityReport.denominator_corpus} (
+          {((opportunityReport.paywall_unique_ids_total / opportunityReport.denominator_corpus) * 100).toFixed(1)}
+          %) unique records match <code>paywall_limits</code> and are strictly excluded from{" "}
+          <code>coordination</code> counts.
         </div>
       </section>
     </div>

@@ -175,5 +175,23 @@ class TestEvaluationMetricsAndPendingState(unittest.TestCase):
         self.assertIsNone(ev["unsupported_inference"]["unsupported_inference_rate"])
 
 
+class TestCoordinationPaywallExclusion(unittest.TestCase):
+    def test_no_paywall_records_leak_into_coordination(self):
+        import json
+        root = Path(__file__).resolve().parent.parent
+        dash = json.loads((root / "web/src/data/dashboard_data.json").read_text(encoding="utf-8"))
+        opp = json.loads((root / "outputs/opportunity_report.json").read_text(encoding="utf-8"))
+
+        coord_ids = {r["id"] for r in dash["records"] if "coordination" in r["themes"]}
+        paywall_ids = {r["id"] for r in dash["records"] if "paywall_limits" in r["themes"]}
+        self.assertEqual(coord_ids & paywall_ids, set(), "paywall_limits IDs must not appear in coordination")
+        for known_noise in ("GP0047", "GP0060", "GP0097", "GP0287", "AS0321"):
+            self.assertNotIn(known_noise, coord_ids, f"{known_noise} is paywall/billing noise")
+
+        coord_opp = next(o for o in opp["opportunities"] if o["theme_key"] == "coordination")
+        self.assertEqual(coord_opp["keyword_clean_unique_ids"], len(coord_ids))
+        self.assertEqual(coord_opp["keyword_denominator"], len(dash["records"]))
+
+
 if __name__ == "__main__":
     unittest.main()

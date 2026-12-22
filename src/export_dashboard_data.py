@@ -27,9 +27,12 @@ OUT_JSON = ROOT / "web" / "src" / "data" / "dashboard_data.json"
 # Preliminary rule-based keyword taxonomy (transparent, reproducible, replaceable by Groq LLM).
 THEME_PATTERNS: list[tuple[str, str, re.Pattern[str]]] = [
     ("paywall_limits", "Paywall / Free-tier Limits", re.compile(
-        r"\b(paywall|subscription|pro\s+version|annual\s+fee|paid\s+user|daily\s+limit|"
-        r"limit\s+(?:of|to)\s+\d|free\s+tier|free\s+user|free\s+version|ads?\b|wait\s+time|"
-        r"countdown|charge\s+money|money\s+grab|greedy|expensive|price|1399|999|rs\.?\s*\d{3,4})\b", re.I)),
+        r"\b(paywall\w*|subscription|pro\s+(?:version|features?|plan|membership)|annual\s+fee|paid\s+user|"
+        r"daily\s+(?:limit|expense\s+cap|cap)|expense\s+cap|cap\s+of\s+\d|[2-5]\s+expenses\s+(?:per|a)\s+day|"
+        r"limit\s+(?:of|to)\s+\d|free\s+(?:tier|user|version|trial)|ads?\b|advertis\w*|"
+        r"wait(?:ing)?\s+time|10[\s-]*seconds?\s+(?:wait|delay)|(?:wait|delay)\s+(?:of\s+)?10\s*seconds?|"
+        r"countdown|refund|premium\s+membership|charged\s+without|cancel(?:led)?\s+(?:my\s+)?(?:trial|sub|membership)|"
+        r"charge\s+money|money\s+grab|greedy|expensive|price|1399|999|rs\.?\s*\d{3,4})\b", re.I)),
     ("settlement_responsibility", "Settlement Responsibility", re.compile(
         r"\b(who\s+(?:to|should|do\s+i)\s+pay|who\s+owes\s+wh(?:o|om)|simplify\s+debts?|"
         r"debt\s+simplif\w*|paying\s+someone\s+(?:i\s+didn|else)|middleman|redirect|confus.*who|"
@@ -41,23 +44,27 @@ THEME_PATTERNS: list[tuple[str, str, re.Pattern[str]]] = [
     ("trust_accuracy", "Trust & Accuracy", re.compile(
         r"\b(wrong\s+(?:balance|math|amount|calculation)|bug|glitch|error|miscalculat|"
         r"inaccurate|discrepanc|changed\s+without|double\s+(?:count|charge|entry)|duplicate|"
-        r"fake\s+settle|clicked\s+settle|didn'?t\s+actually\s+pay|trust|audit)\b", re.I)),
+        r"fake\s+settle|clicked\s+settle|didn'?t\s+actually\s+pay|trust|audit|calculation\s+issues?|issues?\s+regarding\s+calculation)\b", re.I)),
     ("payment_recording", "Payment Recording", re.compile(
         r"\b(record\s+(?:a\s+)?(?:cash|payment)|mark\s+(?:as\s+)?paid|partial\s+payment|"
         r"payback|reimburse|undo\s+settle|accidentally\s+settled|logged\s+as\s+expense|"
         r"settle\s+up\s+button|forgot\s+to\s+record|manual.*record|settled?\s+outside)\b", re.I)),
     ("payment_friction", "Payment Friction (UPI / Rail)", re.compile(
-        r"\b(upi|gpay|google\s?pay|phonepe|paytm|venmo|zelle|paypal|cash\s?app|"
+        r"\b(upi|gpay|google\s?pay|phone\s?pe|paytm|venmo|zelle|paypal|cash\s?app|"
         r"direct\s+pay|in-?app\s+pay|pay\s+directly|payment\s+integration|bank\s+transfer|"
         r"credit\s+card\s+option|splitwise\s+pay)\b", re.I)),
     ("expense_splitting", "Expense Splitting", re.compile(
         r"\b(split\s+(?:equally|unequally|by\s+share|itemized|receipt)|itemiz|"
         r"percentage|custom\s+split|tax\s+and\s+tip|alcohol|veg|non-?veg|fair\s+split|"
         r"recurring\s+(?:bill|expense)|default\s+split|receipt\s+scan|currency)\b", re.I)),
+    # Strict human/group settlement coordination ONLY (no generic 'delay', 'month', 'week', 'wait', 'never').
     ("coordination", "Coordination & Reminders", re.compile(
-        r"\b(remind|reminder|nudge|chase|awkward|forget|forgot|lazy|stall|delay|"
-        r"wait(?:ing)?\s+for|follow\s+up|won'?t\s+pay|never\s+pay|refus.*pay|avoid|"
-        r"doesn'?t\s+respond|slow\s+to\s+settle|weeks?|months?)\b", re.I)),
+        r"\b(auto[\s-]*remind\w*|remind\w*\s+(?:a\s+)?(?:friend|friends|roommate|flatmate|someone|people|them|members?|debtor|money)|"
+        r"money\s+reminder|awkward\s+to\s+(?:have\s+to\s+)?(?:remind|ask|chase)|"
+        r"chase\s+(?:friends?|people|them|payments?|money)|follow\s+up\s+(?:with|on)\s+(?:friends?|payments?|debts?)|"
+        r"call\s+them\s+and\s+say|stall\w*|won'?t\s+pay\s+(?:back|me|us)|refus\w*\s+to\s+pay|"
+        r"doesn'?t\s+respond|slow\s+to\s+settle|unsettled\s+expenses?|haven'?t\s+settled|"
+        r"remember\s+to\s+pay\s+back|avoid\s+paying|still\s+have\s+expenses\s+to\s+add)\b", re.I)),
     ("financial_availability", "Financial Availability", re.compile(
         r"\b(can'?t\s+afford|no\s+money|broke|salary\s+day|paycheck|cash\s+crunch|"
         r"tight\s+budget|wait\s+until\s+paid|short\s+on\s+cash)\b", re.I)),
@@ -120,6 +127,10 @@ def classify_feedback_type(text: str) -> str:
 
 def extract_themes(combined: str) -> list[str]:
     matched = [key for key, _, pat in THEME_PATTERNS if pat.search(combined)]
+    # Exclude paywall/subscription/billing records from coordination so countdown timers
+    # or expiry reminders never inflate group-settlement coordination counts.
+    if "paywall_limits" in matched and "coordination" in matched:
+        matched = [k for k in matched if k != "coordination"]
     return matched if matched else ["other"]
 
 

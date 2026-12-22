@@ -77,21 +77,21 @@ Evaluated via `python src/evaluate.py` against [golden_set.csv](evaluation/golde
 
 ## Opportunity Comparison (`outputs/opportunity_report.csv`)
 
-Formula: `Score = 0.20F + 0.20S + 0.25M + 0.20C + 0.15E` (scale `1–5`; adjustable live on `/prioritisation`).
+Formula: `Score = 0.20F + 0.20S + 0.25M + 0.20C + 0.15E` (scale `1–5`; `F` computed programmatically from cleaned unique keyword hits: `≥50 → F=4`, `20–49 → F=3`, `10–19 → F=2`, `<10 → F=1`).
 
-| Rank | Potential Opportunity | Corpus Hits (`n=982`)* | Verified (`n=30`) | Score / 5 | Constraint Fit | Sample IDs |
-|---:|---|---:|---:|---:|---|---|
-| 1 | **Trust in balance accuracy & reconciliation** | 25 (2.5%) | 4 (H:3, IN:1) | **4.45** | Compliant | `GP0273`, `AS0082`, `AS0342`, `GP0064` |
-| 2 | **Balance clarity & 'your share' label confusion** | 14 (1.4%) | 6 (H:1, IN:1) | **4.00** | Compliant | `AS0246`, `GP0222`, `AS0163`, `AS0350`, `AS0265`, `AS0500` |
-| 3 | **Settlement responsibility confusion (H6 / Simplify Debts)** | 18 (1.8%) | 2 (H:1) | **3.65** | Compliant | `GP0208`, `AS0242` |
-| 4 | **Payment recording gaps (external / partial / bundled)** | 5 (0.5%) | 5 (M:4) | **3.60** | Compliant | `GP0005`, `GP0224`, `GP0265`, `HN0061`, `AS0322` |
-| 5 | **Coordination & social awkwardness (non-automated)** | 97 (9.9%)* | 2 (H:1, IN:1) | **3.30** | Compliant (no auto-nudges) | `AS0088`, `AS0457` |
-| 6 | **Expense splitting fairness & entry complexity** | 17 (1.7%) | 3 (H:1, IN:1) | **3.00** | Compliant | `HN0113`, `GP0067`, `AS0309` |
-| 7 | **Native UPI / in-app payment integration** | 63 (6.4%) | 1 (IN:1) | **2.65** | **Restricted / Out of Scope** | `AS0075` |
+**Paywall Contamination Fix:** Tightened `paywall_limits` (now `263/982`, `26.8%`) and removed generic words (`delay`, `month`, `week`, `wait`, `never`) from `coordination`. Every `paywall_limits` record is strictly excluded from `coordination`, dropping noisy `coordination` hits from `97/982 (9.9%)` → **`8/982 (0.8%)`** (**0 paywall overlap**). Three evidence pools are shown separately with exact denominators:
 
-*\*Rule-based baseline hits (45.0% golden-set theme accuracy); `Coordination` is inflated by paywall countdown complaints.*
+| Rank | Potential Opportunity | Cleaned Keyword (`n=982`) | Groq `v2.0` AI (`n=20`) | Human Verified (`n=30`) | F/S/M/C/E | Score / 5 | Constraint Fit |
+|---:|---|---:|---:|---:|---|---:|---|
+| 1 | **Trust in balance accuracy & reconciliation** | 26/982 (2.6%) | 4/20 (20.0%) | 4/30 (13.3%) | 3/5/5/5/4 | **4.45** | Compliant |
+| 2 | **Balance clarity & 'your share' label confusion** | 14/982 (1.4%) | 3/20 (15.0%) | 6/30 (20.0%) | 2/4/4/5/4 | **3.80** | Compliant |
+| 3 | **Settlement responsibility confusion (H6 / Simplify Debts)** | 18/982 (1.8%) | 2/20 (10.0%) | 2/30 (6.7%) | 2/4/4/5/3 | **3.65** | Compliant |
+| 4 | **Payment recording gaps (external / partial / bundled)** | 5/982 (0.5%) | 3/20 (15.0%) | 5/30 (16.7%) | 1/4/4/4/4 | **3.40** | Compliant |
+| 5 | **Coordination & social awkwardness (non-automated)** | **8/982 (0.8%)** | 1/20 (5.0%) | 2/30 (6.7%) | 1/4/4/3/3 | **3.05** | Compliant (no auto-nudges) |
+| 6 | **Expense splitting fairness & entry complexity** | 17/982 (1.7%) | 1/20 (5.0%) | 3/30 (10.0%) | 2/3/3/4/3 | **3.00** | Compliant |
+| 7 | **Native UPI / in-app payment integration** | 63/982 (6.4%) | 2/20 (10.0%) | 1/30 (3.3%) | 4/3/3/1/2 | **2.65** | **Restricted / Out of Scope** |
 
-**Key Unbiased Finding:** Initial hypothesis **H6 (`3.65/5`) did NOT rank #1** on public feedback — **Trust in balance accuracy (`4.45/5`)** and **Balance clarity (`4.00/5`)** currently lead, and **intentional >7-day cycles** (`AS0500`, `AS0058`) must be separated from friction delays in primary interviews.
+**Key Unbiased Finding:** Initial hypothesis **H6 (`3.65/5`) did NOT rank #1** on public feedback — **Trust in balance accuracy (`4.45/5`)** and **Balance clarity (`3.80/5`)** lead after removing paywall noise, and **intentional >7-day cycles** (`AS0500`, `AS0058`) must be separated from friction delays in primary interviews.
 
 ---
 
