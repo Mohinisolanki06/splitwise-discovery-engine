@@ -133,7 +133,7 @@ export default function QualityPage() {
       } else {
         setSaveMsg({
           ok: true,
-          text: `Saved ${data.savedCount}/${data.totalRows} human claim review(s) to ${data.path}. Run python src/evaluate.py to refresh JSON.`,
+          text: `Saved ${data.savedCount}/${data.totalRows} claim review(s) to ${data.path}. Run python src/evaluate.py to refresh JSON.`,
         });
       }
     } catch {
@@ -150,8 +150,12 @@ export default function QualityPage() {
     if (total === 0) {
       return {
         status: "Not evaluated" as const,
+        provenanceLabel: "Not evaluated",
+        badgeLabel: "Pending",
         total: 0,
         awaiting: groq_v2_extractions.length,
+        agentAssisted: 0,
+        independentHuman: 0,
         supported: 0,
         partial: 0,
         unsupported: 0,
@@ -160,14 +164,34 @@ export default function QualityPage() {
         partialRate: null as number | null,
       };
     }
+    const agentAssisted = entries.filter((e) =>
+      (e.reviewer_note || "").toLowerCase().includes("[agent-assisted")
+    ).length;
+    const independentHuman = total - agentAssisted;
+    const provenanceLabel =
+      agentAssisted === total
+        ? "Agent-assisted review completed; independent human review pending"
+        : agentAssisted > 0
+        ? `Mixed review (${agentAssisted} agent-assisted, ${independentHuman} human); independent human review pending`
+        : "Independent human review completed";
+    const badgeLabel =
+      agentAssisted === total
+        ? "Agent-assisted"
+        : agentAssisted > 0
+        ? "Mixed · Human pending"
+        : "Human-reviewed";
     const supported = entries.filter((e) => e.support_label === "supported").length;
     const partial = entries.filter((e) => e.support_label === "partially_supported").length;
     const unsupported = entries.filter((e) => e.support_label === "unsupported").length;
     const unable = entries.filter((e) => e.support_label === "unable_to_determine").length;
     return {
       status: "Evaluated" as const,
+      provenanceLabel,
+      badgeLabel,
       total,
-      awaiting: Math.max(0, groq_v2_extractions.length - total),
+      awaiting: Math.max(0, groq_v2_extractions.length - independentHuman),
+      agentAssisted,
+      independentHuman,
       supported,
       partial,
       unsupported,
@@ -340,7 +364,7 @@ export default function QualityPage() {
           <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-amber-800">
             <span>Unsupported Inf.</span>
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">
-              {liveClaimMetrics.status === "Not evaluated" ? "Pending" : "Audited"}
+              {liveClaimMetrics.badgeLabel}
             </span>
           </div>
           <p className="mt-1 text-xl font-bold text-amber-900">
@@ -351,7 +375,7 @@ export default function QualityPage() {
           <p className="text-[11px] text-amber-800">
             {liveClaimMetrics.status === "Not evaluated"
               ? `${liveClaimMetrics.awaiting} awaiting review`
-              : `Partial: ${(liveClaimMetrics.partialRate! * 100).toFixed(1)}% (${liveClaimMetrics.partial}/${liveClaimMetrics.total})`}
+              : `Partial: ${(liveClaimMetrics.partialRate! * 100).toFixed(1)}% (${liveClaimMetrics.partial}/${liveClaimMetrics.total})${liveClaimMetrics.agentAssisted > 0 ? " · Human pending" : ""}`}
           </p>
         </div>
       </section>
@@ -495,7 +519,9 @@ export default function QualityPage() {
                         : `${(liveClaimMetrics.unsupportedRate! * 100).toFixed(1)}%`}
                     </td>
                     <td className="px-3 py-2.5 text-right text-[11px] text-amber-800">
-                      {liveClaimMetrics.total === 0 ? "Pending review" : `${liveClaimMetrics.unsupported}/${liveClaimMetrics.total}`}
+                      {liveClaimMetrics.total === 0
+                        ? "Pending review"
+                        : `${liveClaimMetrics.unsupported}/${liveClaimMetrics.total} (${liveClaimMetrics.agentAssisted > 0 ? "agent-assisted; human pending" : "human-reviewed"})`}
                     </td>
                   </tr>
                   <tr className="bg-amber-50/20">
@@ -508,7 +534,9 @@ export default function QualityPage() {
                         : `${(liveClaimMetrics.partialRate! * 100).toFixed(1)}%`}
                     </td>
                     <td className="px-3 py-2.5 text-right text-[11px] text-amber-800">
-                      {liveClaimMetrics.total === 0 ? "Pending review" : `${liveClaimMetrics.partial}/${liveClaimMetrics.total}`}
+                      {liveClaimMetrics.total === 0
+                        ? "Pending review"
+                        : `${liveClaimMetrics.partial}/${liveClaimMetrics.total} (${liveClaimMetrics.agentAssisted > 0 ? "agent-assisted; human pending" : "human-reviewed"})`}
                     </td>
                   </tr>
                 </tbody>
@@ -610,11 +638,20 @@ export default function QualityPage() {
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
               <strong>Formula:</strong>{" "}
               <code>Unsupported inference rate = Unsupported ÷ Total evaluated × 100</code>{" "}
-              (Partially supported reported separately). Currently:{" "}
-              <strong>{liveClaimMetrics.status}</strong> —{" "}
+              (Partially supported reported separately).
+              <br />
+              <strong>Status:</strong>{" "}
+              <span className="font-semibold">{liveClaimMetrics.provenanceLabel}</span>{" "}
               {liveClaimMetrics.total === 0
-                ? "label at least one AI claim below to compute genuine rates (never a fake 0%)."
-                : `Supported: ${liveClaimMetrics.supported}, Partially supported: ${liveClaimMetrics.partial} (${(liveClaimMetrics.partialRate! * 100).toFixed(1)}%), Unsupported: ${liveClaimMetrics.unsupported} (${(liveClaimMetrics.unsupportedRate! * 100).toFixed(1)}%), Unable to determine: ${liveClaimMetrics.unable}.`}
+                ? "— label at least one AI claim below to compute genuine rates (never a fake 0%)."
+                : `— Supported: ${liveClaimMetrics.supported}, Partially supported: ${liveClaimMetrics.partial} (${(liveClaimMetrics.partialRate! * 100).toFixed(1)}%), Unsupported: ${liveClaimMetrics.unsupported} (${(liveClaimMetrics.unsupportedRate! * 100).toFixed(1)}%), Unable to determine: ${liveClaimMetrics.unable}.`}
+              {liveClaimMetrics.agentAssisted > 0 && (
+                <span className="mt-1 block text-[11px] text-amber-900">
+                  Not a completed human audit: remove the <code>[agent-assisted audit]</code> tag
+                  from <code>reviewer_note</code> only after personally checking each claim against
+                  the original source text, then click <strong>Save to Repo CSV</strong>.
+                </span>
+              )}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">

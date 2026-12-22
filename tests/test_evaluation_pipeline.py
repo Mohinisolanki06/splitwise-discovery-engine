@@ -119,6 +119,31 @@ class TestUnsupportedInferenceCalculation(unittest.TestCase):
         self.assertAlmostEqual(res["unsupported_inference_rate"], 0.2, places=4)
         self.assertAlmostEqual(res["partially_supported_rate"], 0.2, places=4)
 
+    def test_agent_assisted_provenance_flagged_as_human_pending(self):
+        rows = [
+            {"support_label": "supported", "reviewer_note": "[agent-assisted audit] ok"},
+            {"support_label": "unsupported", "reviewer_note": "[agent-assisted audit] inflated"},
+        ]
+        res = compute_unsupported_inference_metrics(rows)
+        self.assertEqual(res["review_provenance"], "agent_assisted")
+        self.assertEqual(res["independent_human_review_status"], "pending")
+        self.assertEqual(res["agent_assisted_count"], 2)
+        self.assertEqual(res["independent_human_count"], 0)
+        self.assertEqual(
+            res["audit_status_label"],
+            "Agent-assisted review completed; independent human review pending",
+        )
+
+        mixed_rows = [
+            {"support_label": "supported", "reviewer_note": "[agent-assisted audit] ok"},
+            {"support_label": "supported", "reviewer_note": "Checked manually against source"},
+        ]
+        mixed = compute_unsupported_inference_metrics(mixed_rows)
+        self.assertEqual(mixed["review_provenance"], "mixed")
+        self.assertEqual(mixed["independent_human_review_status"], "pending")
+        self.assertEqual(mixed["agent_assisted_count"], 1)
+        self.assertEqual(mixed["independent_human_count"], 1)
+
 
 class TestEvaluationMetricsAndPendingState(unittest.TestCase):
     def test_empty_dataset_and_missing_predictions(self):

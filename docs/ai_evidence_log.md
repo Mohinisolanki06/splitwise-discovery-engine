@@ -1,6 +1,6 @@
 # AI Evidence Log — Splitwise Discovery Engine
 
-**Status:** Active (`v2.0` evaluation complete on frozen 20-record golden set; **20/20 claim-support audit complete** — agent-assisted full-text audit, independent human spot-check recommended: `14` Supported, `5` Partially supported, `1` Unsupported [`5.0%`], `0` awaiting)
+**Status:** Active (`v2.0` evaluation complete on frozen 20-record golden set; **claim-support audit: agent-assisted review completed; independent human review pending** — `14` Supported, `5` Partially supported, `1` Unsupported [`5.0%`], `0` Unable to determine, `20/20` awaiting independent human sign-off)
 
 ## Version Metadata
 | Field | Value |
@@ -41,12 +41,12 @@ Total cleaned: **982 unique verbatim** (`954 analytical-ready`, `28 ultra-short 
 | **Theme Macro-F1** | 45.1% | 43.6% | **72.2%** | **+28.6 pts** |
 | **Geography Accuracy** | 95.0%* | 65.0% | **80.0%** | **+15.0 pts** |
 | **Continuous Quote Fidelity** | n/a | 85.0% (17/20) | **95.0% (19/20)** | **+10.0 pts** |
-| **Unsupported Inference Rate (`n=20`)** | *Not evaluated* | *Not evaluated* | **5.0% (1/20)**† | Measured (agent-assisted audit) |
-| **Partially Supported Claims (`n=20`)** | *Not evaluated* | *Not evaluated* | **25.0% (5/20)**† | Measured separately |
+| **Unsupported Inference Rate (`n=20`)** | *Not evaluated* | *Not evaluated* | **5.0% (1/20)**† | Agent-assisted review completed; independent human review pending |
+| **Partially Supported Claims (`n=20`)** | *Not evaluated* | *Not evaluated* | **25.0% (5/20)**† | Agent-assisted review completed; independent human review pending |
 
 > **Important:** **`96.97%` (`97.0%`) is binary *Relevance F1*, NOT overall classification accuracy.** Report **Theme Exact-Match Accuracy (`70.0%`)**, **Theme Macro-F1 (`72.2%`)**, and **Geography Accuracy (`80.0%`)** separately.
 >
-> † **Claim-support audit (`evaluation/claim_verification.csv`, `n=20`):** `Supported`: 14 (70.0%) · `Partially supported`: 5 (25.0% — `GP0208`, `AS0242`, `AS0246`, `HN0061`, `HN0113`) · `Unsupported`: 1 (5.0% — `AS0075`) · `Unable to determine`: 0 (0.0%). *Note: Completed as an agent-assisted full-text audit (independent human spot-check recommended).*
+> † **Claim-support audit (`evaluation/claim_verification.csv`, `n=20`):** `Supported`: 14 (70.0%) · `Partially supported`: 5 (25.0% — `GP0208`, `AS0242`, `AS0246`, `HN0061`, `HN0113`) · `Unsupported`: 1 (5.0% — `AS0075`) · `Unable to determine`: 0 (0.0%). **Status: Agent-assisted review completed; independent human review pending.** *(This is NOT a completed human audit; all 20 rows carry `[agent-assisted audit]` until independently reviewed by a human.)*
 
 *\*Note: Baseline regex achieved 95% against the original golden set partly because `GP0222` (`"gpay"`) matched the old regex. Taxonomy `v2.0` intentionally tightened geography to prevent false positives from ambiguous global apps or language alone — trading recall for strict trustworthiness.*
 
@@ -92,7 +92,7 @@ Previously, `evaluate.py` hardcoded `unsupported_inference_rate = 0.0` for curat
 - Unsupported inference is now measured **exclusively** from claim-support labels in `evaluation/claim_verification.csv`:
   - `supported` | `partially_supported` | `unsupported` | `unable_to_determine`
 - Formula: `Unsupported inference rate = unsupported / total_evaluated × 100` (with `partially_supported` reported separately).
-- **Audit Results (`n=20`, agent-assisted full-text audit):** `Supported = 14 (70.0%)` · `Partially supported = 5 (25.0%)` · `Unsupported = 1 (5.0%)` · `Unable to determine = 0 (0.0%)`.
+- **Audit Status (`n=20`):** **Agent-assisted review completed; independent human review pending** (NOT a completed human audit). Provisional agent-assisted counts: `Supported = 14 (70.0%)` · `Partially supported = 5 (25.0%)` · `Unsupported = 1 (5.0%)` · `Unable to determine = 0 (0.0%)`.
 - **Key Catch (`AS0075`):** Even with 100% valid JSON and an exact verbatim quote, Groq `v2.0` inflated a bare 9-word feature question (*"Why no UPI, credit card option to pay it"*) into `problem_present=true`, `severity=high`, `sentiment=negative` — marked **`unsupported`**.
 - **Quote-checker Edge Case (`GP0067`):** `quote_exact_match=False` occurred because the *original* review contained literal ellipses (`...`), not because the model stitched sentences together.
 

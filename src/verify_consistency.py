@@ -53,13 +53,23 @@ def main() -> None:
 
     print("=== 3. Claim-Support Audit Status ===")
     cl_counts = Counter(r["support_label"] for r in claims)
+    agent_n = sum(1 for r in claims if "[agent-assisted" in (r.get("reviewer_note") or "").lower())
     v2_ui = ev["groq_v2_after"]["unsupported_inference"]
+    expected_status = "Agent-assisted review completed; independent human review pending"
     check(len(claims) == 20 and cl_counts.get("", 0) == 0, "All 20 claim_verification rows have non-empty verdicts")
-    check(ev["records_awaiting_human_claim_review"] == 0, "evaluation_results.json reports 0 awaiting claim review")
-    check(v2_ui["status"] == "Evaluated", "v2 unsupported_inference status is Evaluated")
+    check(agent_n == 20, f"All 20 claim_verification rows clearly tagged [agent-assisted ...] (got {agent_n})")
+    check(ev["records_with_agent_assisted_claim_review"] == 20, "evaluation_results.json tracks 20 agent-assisted reviews")
+    check(ev["records_with_independent_human_claim_review"] == 0, "evaluation_results.json tracks 0 independent human reviews")
+    check(ev["records_awaiting_human_claim_review"] == 20, "evaluation_results.json reports 20 awaiting independent human review")
+    check(ev["claim_support_audit_status"] == expected_status, "evaluation_results.json uses canonical audit status")
+    check(v2_ui["status"] == "Evaluated" and v2_ui["review_provenance"] == "agent_assisted" and v2_ui["independent_human_review_status"] == "pending", "v2 unsupported_inference marks agent_assisted & independent_human_review_status=pending")
+    check(v2_ui["audit_status_label"] == expected_status, "v2 audit_status_label matches canonical status")
+    check(expected_status.lower() in readme.lower(), "README uses canonical audit status")
+    check(expected_status.lower() in ev_log.lower(), "Evidence Log uses canonical audit status")
     check(v2_ui["unsupported"] == cl_counts["unsupported"], f"Unsupported count synced ({v2_ui['unsupported']})")
     check(v2_ui["partially_supported"] == cl_counts["partially_supported"], f"Partially supported count synced ({v2_ui['partially_supported']})")
     check(val_web["evaluation"]["groq_v2_after"]["unsupported_inference"] == v2_ui, "validated_evidence.json matches evaluation_results.json")
+    check(val_web["evaluation"]["claim_support_audit_status"] == expected_status, "validated_evidence.json matches canonical audit status")
 
     print("=== 4. Stale Number / Text Scan ===")
     stale_tokens = [
@@ -72,6 +82,10 @@ def main() -> None:
         ("14.2.28", readme),
         ("claim-level human unsupported-inference review pending", ev_log),
         ("20 awaiting human review", ev_log),
+        ("20/20 claim-support audit complete", ev_log),
+        ("20/20 claim-support audit complete", readme),
+        ("spot-check recommended", ev_log),
+        ("spot-check recommended", readme),
     ]
     for tok, txt in stale_tokens:
         check(tok not in txt, f"No stale '{tok}' remaining")

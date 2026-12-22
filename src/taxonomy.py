@@ -104,31 +104,57 @@ def check_quote_fidelity(quote: str, source_text: str) -> bool:
 
 
 def compute_unsupported_inference_metrics(reviews: list[dict]) -> dict:
-    """Compute genuine human-reviewed claim-support metrics.
+    """Compute claim-support metrics from claim_verification.csv with explicit provenance.
 
     Formula:
       Unsupported inference rate = unsupported / total_evaluated * 100
       Partially supported rate   = partially_supported / total_evaluated * 100
 
-    Returns status='Not evaluated' (NEVER 0.0!) when no human claim reviews exist.
+    Returns status='Not evaluated' (NEVER 0.0!) when no claim reviews exist.
+    Distinguishes agent-assisted reviews from independent human reviews so an
+    agent-assisted pass is never mislabelled as a completed human audit.
     """
-    valid_labels = [
-        str(r.get("support_label", "")).strip().lower()
-        for r in reviews
+    valid_rows = [
+        r for r in reviews
         if str(r.get("support_label", "")).strip().lower() in CLAIM_SUPPORT_LABELS
     ]
+    valid_labels = [str(r.get("support_label", "")).strip().lower() for r in valid_rows]
     total = len(valid_labels)
     if total == 0:
         return {
             "status": "Not evaluated",
+            "review_provenance": "none",
+            "independent_human_review_status": "pending",
+            "audit_status_label": "Not evaluated",
             "total_evaluated": 0,
             "supported": 0,
             "partially_supported": 0,
             "unsupported": 0,
             "unable_to_determine": 0,
+            "agent_assisted_count": 0,
+            "independent_human_count": 0,
             "unsupported_inference_rate": None,
             "partially_supported_rate": None,
         }
+
+    agent_assisted_count = sum(
+        1 for r in valid_rows
+        if "[agent-assisted" in str(r.get("reviewer_note", "")).lower()
+    )
+    independent_human_count = total - agent_assisted_count
+
+    if agent_assisted_count == total:
+        provenance = "agent_assisted"
+        human_status = "pending"
+        status_label = "Agent-assisted review completed; independent human review pending"
+    elif agent_assisted_count > 0:
+        provenance = "mixed"
+        human_status = "pending"
+        status_label = f"Mixed review ({agent_assisted_count} agent-assisted, {independent_human_count} human); independent human review pending"
+    else:
+        provenance = "human"
+        human_status = "completed"
+        status_label = "Independent human review completed"
 
     supported = sum(1 for x in valid_labels if x == "supported")
     partial = sum(1 for x in valid_labels if x == "partially_supported")
@@ -137,11 +163,16 @@ def compute_unsupported_inference_metrics(reviews: list[dict]) -> dict:
 
     return {
         "status": "Evaluated",
+        "review_provenance": provenance,
+        "independent_human_review_status": human_status,
+        "audit_status_label": status_label,
         "total_evaluated": total,
         "supported": supported,
         "partially_supported": partial,
         "unsupported": unsupported,
         "unable_to_determine": unable,
+        "agent_assisted_count": agent_assisted_count,
+        "independent_human_count": independent_human_count,
         "unsupported_inference_rate": round(unsupported / total, 4),
         "partially_supported_rate": round(partial / total, 4),
     }

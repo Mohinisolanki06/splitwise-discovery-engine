@@ -259,13 +259,23 @@ def main() -> None:
         claim_reviews=claim_reviews,
     )
 
-    reviewed_claim_ids = {
-        r.get("feedback_id") for r in claim_reviews
+    valid_claim_rows = [
+        r for r in claim_reviews
         if str(r.get("support_label", "")).strip().lower() in {
             "supported", "partially_supported", "unsupported", "unable_to_determine"
         }
+    ]
+    agent_assisted_claim_ids = {
+        r.get("feedback_id") for r in valid_claim_rows
+        if "[agent-assisted" in str(r.get("reviewer_note", "")).lower()
     }
-    awaiting_human_review = sum(1 for r in gold if r["feedback_id"] not in reviewed_claim_ids)
+    independent_human_claim_ids = {
+        r.get("feedback_id") for r in valid_claim_rows
+        if "[agent-assisted" not in str(r.get("reviewer_note", "")).lower()
+    }
+    awaiting_human_review = sum(1 for r in gold if r["feedback_id"] not in independent_human_claim_ids)
+    agent_assisted_count = sum(1 for r in gold if r["feedback_id"] in agent_assisted_claim_ids)
+    v2_audit_status_label = v2_eval.get("unsupported_inference", {}).get("audit_status_label", "Not evaluated")
 
     # Human-labelled count (golden set records with non-empty human_theme & human_relevant)
     human_labelled_count = sum(
@@ -287,15 +297,20 @@ def main() -> None:
         "prompt_version": PROMPT_VERSION,
         "golden_set_size": len(gold),
         "human_labelled_records": human_labelled_count,
+        "claim_support_audit_status": v2_audit_status_label,
+        "records_with_agent_assisted_claim_review": agent_assisted_count,
+        "records_with_independent_human_claim_review": len(gold) - awaiting_human_review,
         "records_awaiting_human_claim_review": awaiting_human_review,
         "caveat": (
             "A 20-record golden set surfaces failure modes and validates pipeline design, "
             "NOT statistically sufficient to claim precise population-level accuracy."
         ),
         "unsupported_inference_methodology": (
-            "Computed strictly from human claim-support labels (Supported / Partially supported / "
+            "Computed strictly from claim-support labels (Supported / Partially supported / "
             "Unsupported / Unable to determine) in evaluation/claim_verification.csv. "
-            "Displays 'Not evaluated' until human review is completed — never a placeholder 0%."
+            "Displays 'Not evaluated' when unreviewed — never a placeholder 0%. "
+            "Records tagged [agent-assisted audit] are explicitly counted as agent-assisted; "
+            "independent human review remains pending until a human removes that tag after verifying."
         ),
         "baseline_evaluation": baseline_eval,
         "groq_v1_before": v1_eval,
