@@ -32,9 +32,16 @@ def main() -> None:
             print(f"  [FAIL] {msg}")
             errors.append(msg)
 
-    print("=== 1. Corpus & Geography Consistency ===")
+    print("=== 1. Corpus, Ratings & Geography Consistency ===")
     total = len(dash["records"])
     check(total == 982, f"dashboard_data total_records == 982 (got {total})")
+    for src, expected_n in (("Apple App Store", 513), ("Google Play", 311)):
+        s_recs = [r for r in dash["records"] if r["source"] == src]
+        r_counts = Counter(r["rating"] for r in s_recs if isinstance(r["rating"], int))
+        check(len(s_recs) == expected_n and sum(r_counts.values()) == expected_n, f"{src} rating counts sum exactly to {expected_n}")
+        fmt = ", ".join(f"{r_counts[star]}×{star}★" for star in (1, 2, 3, 4, 5))
+        check(fmt in readme and fmt in ev_log, f"{src} rating breakdown synced in README & Evidence Log ({fmt})")
+    check("177×1★" not in readme and "248×1★" not in readme and "177×1★" not in ev_log and "248×1★" not in ev_log, "No stale pre-dedup rating counts in README or Evidence Log")
     check(geo["total_records"] == total and geo["records_discarded"] == 0, "geo report keeps all 982 records (0 discarded)")
     in_n = sum(1 for r in dash["records"] if r["country"] == "India")
     gl_n = sum(1 for r in dash["records"] if r["country"] == "Global/other")

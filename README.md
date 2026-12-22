@@ -26,8 +26,8 @@
 
 | Source | Unique Records Kept | Collection Method | Notes |
 |---|---:|---|---|
-| **Apple App Store** | **513** | Official public RSS JSON (`in` + `us`) | Strong rating balance: 177×1★, 29×2★, 30×3★, 41×4★, **243×5★** (7 exact dupes removed) |
-| **Google Play Store** | **311** | `google-play-scraper` (public reviews) | Skewed negative: 248×1★, 45×2★, 30×3★, 23×4★, 65×5★ |
+| **Apple App Store** | **513** | Official public RSS JSON (`in` + `us`) | Strong rating balance: **176×1★, 29×2★, 30×3★, 41×4★, 237×5★** (sum = `513`; 7 exact dupes removed from `520` raw) |
+| **Google Play Store** | **311** | `google-play-scraper` (public reviews) | Skewed negative: **189×1★, 37×2★, 23×3★, 18×4★, 44×5★** (sum = `311`; 100/100 US/IN overlaps removed from `411` raw) |
 | **Public Forum (Hacker News)** | **158** | Official public Algolia HN Search API | Long-form threads on settling, `Simplify Debts`, roommates, trips, alternatives |
 | **Reddit** | 0 verbatim (9 notes separate) | Public JSON (`403`) / RSS (`429`) | Access restrictions **respected (not bypassed)**; context notes kept separate |
 | **YouTube** | Pending API key | Official YouTube Data API v3 | Ready-to-run `src/collect_youtube.py` (`YOUTUBE_API_KEY` optional) |
