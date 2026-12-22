@@ -158,11 +158,11 @@ Open **http://localhost:3000**
 - Never commit `.env`, `.env.local`, or API keys (all gitignored).
 - Raw CSV dumps (`data/raw/*.csv`) are excluded from git; only sanitized/cleaned artifacts and summaries are versioned.
 - Usernames, avatars, emails, UPI handles, phone numbers, and 11–18 digit numbers are stripped/redacted at ingestion.
-- **Note before public deploy:** Upgrade `next@14.2.28` in `web/package.json` to the latest patched Next.js release.
+- **Next.js security patch:** Already upgraded to patched **`next@14.2.35`** in `web/package.json`.
 
 ## Known Limitations
 - Public posts over-represent vocal complaints and omit silent fast settlements.
-- Only **29 / 982** records contain explicit India markers in text; Reddit/YouTube verbatim additions will strengthen Indian context.
+- Under strict `v2.0` geography rules, only **26 / 982 (2.6%)** records are **India-confirmed** (`76 / 982` Global/other, `880 / 982` Unknown; `0` discarded). Reddit/YouTube verbatim additions will strengthen Indian context.
 - Public feedback establishes **patterns and hypotheses**, not causal proof — primary user interviews (Part 3) are mandatory before locking in the problem statement and MVP.
 
 ## Repository Structure

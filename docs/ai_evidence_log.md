@@ -1,6 +1,6 @@
 # AI Evidence Log — Splitwise Discovery Engine
 
-**Status:** Active (v2.0 evaluation complete on frozen 20-record golden set; claim-level human unsupported-inference review pending)
+**Status:** Active (`v2.0` evaluation complete on frozen 20-record golden set; **20/20 claim-support audit complete** — agent-assisted full-text audit, independent human spot-check recommended: `14` Supported, `5` Partially supported, `1` Unsupported [`5.0%`], `0` awaiting)
 
 ## Version Metadata
 | Field | Value |
@@ -10,7 +10,7 @@
 | **Model Name / Provider** | `openai/gpt-oss-120b` (Groq API, `temperature=0.0`, JSON object mode) |
 | **Prompt Version** | `v2.0` (`prompts/problem_extraction_v2.txt`; zero golden-set examples leaked) |
 | **Taxonomy Version** | `2.0` (`docs/theme_taxonomy.md` — 12 themes incl. `other` & `insufficient_evidence`, strict 3-class geography rules) |
-| **Evaluation Date** | `2026-12-21` |
+| **Evaluation Date** | `2026-12-22` |
 
 ---
 

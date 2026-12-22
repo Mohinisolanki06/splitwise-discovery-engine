@@ -1,0 +1,93 @@
+"""Cross-check consistency across README, Evidence Log, JSON reports, CSVs, and dashboard bundles."""
+
+from __future__ import annotations
+
+import csv
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def main() -> None:
+    dash = json.loads((ROOT / "web/src/data/dashboard_data.json").read_text(encoding="utf-8"))
+    geo = json.loads((ROOT / "outputs/geography_stratified_report.json").read_text(encoding="utf-8"))
+    opp = json.loads((ROOT / "outputs/opportunity_report.json").read_text(encoding="utf-8"))
+    ev = json.loads((ROOT / "evaluation/evaluation_results.json").read_text(encoding="utf-8"))
+    val_web = json.loads((ROOT / "web/src/data/validated_evidence.json").read_text(encoding="utf-8"))
+    claims = list(csv.DictReader((ROOT / "evaluation/claim_verification.csv").open(encoding="utf-8")))
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    ev_log = (ROOT / "docs/ai_evidence_log.md").read_text(encoding="utf-8")
+
+    errors: list[str] = []
+
+    def check(cond: bool, msg: str) -> None:
+        if cond:
+            print(f"  [PASS] {msg}")
+        else:
+            print(f"  [FAIL] {msg}")
+            errors.append(msg)
+
+    print("=== 1. Corpus & Geography Consistency ===")
+    total = len(dash["records"])
+    check(total == 982, f"dashboard_data total_records == 982 (got {total})")
+    check(geo["total_records"] == total and geo["records_discarded"] == 0, "geo report keeps all 982 records (0 discarded)")
+    in_n = sum(1 for r in dash["records"] if r["country"] == "India")
+    gl_n = sum(1 for r in dash["records"] if r["country"] == "Global/other")
+    un_n = sum(1 for r in dash["records"] if r["country"] == "Unknown")
+    check(in_n == geo["cohorts"]["India"]["count"] == dash["totals"]["geo_india"], f"India count synced ({in_n})")
+    check(gl_n == geo["cohorts"]["Global/other"]["count"] == dash["totals"]["geo_global"], f"Global count synced ({gl_n})")
+    check(un_n == geo["cohorts"]["Unknown"]["count"] == dash["totals"]["geo_unknown"], f"Unknown count synced ({un_n})")
+    check(f"{in_n}/982" in readme or f"{in_n} / 982" in readme, f"README reports {in_n}/982 India-confirmed")
+    check(f"{in_n}/982" in ev_log, f"Evidence Log reports {in_n}/982 India-confirmed")
+
+    print("=== 2. Coordination & Paywall Cleaning ===")
+    coord_ids = {r["id"] for r in dash["records"] if "coordination" in r["themes"]}
+    pw_ids = {r["id"] for r in dash["records"] if "paywall_limits" in r["themes"]}
+    check(len(coord_ids & pw_ids) == 0, "Zero paywall_limits overlap inside coordination")
+    coord_opp = next(o for o in opp["opportunities"] if o["theme_key"] == "coordination")
+    check(coord_opp["keyword_clean_unique_ids"] == len(coord_ids), f"Opportunity report coordination matches dashboard ({len(coord_ids)})")
+    check(f"{len(coord_ids)}/982" in readme, f"README matches cleaned coordination ({len(coord_ids)}/982)")
+
+    print("=== 3. Claim-Support Audit Status ===")
+    cl_counts = Counter(r["support_label"] for r in claims)
+    v2_ui = ev["groq_v2_after"]["unsupported_inference"]
+    check(len(claims) == 20 and cl_counts.get("", 0) == 0, "All 20 claim_verification rows have non-empty verdicts")
+    check(ev["records_awaiting_human_claim_review"] == 0, "evaluation_results.json reports 0 awaiting claim review")
+    check(v2_ui["status"] == "Evaluated", "v2 unsupported_inference status is Evaluated")
+    check(v2_ui["unsupported"] == cl_counts["unsupported"], f"Unsupported count synced ({v2_ui['unsupported']})")
+    check(v2_ui["partially_supported"] == cl_counts["partially_supported"], f"Partially supported count synced ({v2_ui['partially_supported']})")
+    check(val_web["evaluation"]["groq_v2_after"]["unsupported_inference"] == v2_ui, "validated_evidence.json matches evaluation_results.json")
+
+    print("=== 4. Stale Number / Text Scan ===")
+    stale_tokens = [
+        ("29 / 982", readme),
+        ("29/982", readme),
+        ("29 / 982", ev_log),
+        ("29/982", ev_log),
+        ("n=155", readme),
+        ("22.8%", readme),
+        ("14.2.28", readme),
+        ("claim-level human unsupported-inference review pending", ev_log),
+        ("20 awaiting human review", ev_log),
+    ]
+    for tok, txt in stale_tokens:
+        check(tok not in txt, f"No stale '{tok}' remaining")
+
+    print("=== 5. v2.0 Key Metrics Synced ===")
+    v2_th = ev["groq_v2_after"]["theme"]
+    check(f"{v2_th['exact_match_accuracy']*100:.1f}%" in readme and f"{v2_th['exact_match_accuracy']*100:.1f}%" in ev_log, f"Theme Acc {v2_th['exact_match_accuracy']*100:.1f}% synced")
+    check(f"{v2_th['macro_f1']*100:.1f}%" in readme and f"{v2_th['macro_f1']*100:.1f}%" in ev_log, f"Macro-F1 {v2_th['macro_f1']*100:.1f}% synced")
+    check(f"{ev['groq_v2_after']['geography_exact_match_accuracy']*100:.1f}%" in readme, "Geo Acc 80.0% in README")
+    check("NOT overall" in readme and "NOT overall" in ev_log, "Relevance F1 vs overall accuracy clarified")
+
+    if errors:
+        print(f"\nCONSISTENCY CHECK FAILED: {len(errors)} issue(s).")
+        sys.exit(1)
+    print("\nALL CONSISTENCY CHECKS PASSED!")
+
+
+if __name__ == "__main__":
+    main()
