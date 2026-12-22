@@ -1,12 +1,18 @@
 """Module 2: Data cleaning, near-duplicate removal, PII redaction, and noise filtering.
 
-Input:  data/raw/all_raw_feedback.csv (982 verbatim records)
-Output: data/cleaned/cleaned_feedback.csv
-        data/cleaned/cleaning_report.json
+Input:
+  Primary:  data/raw/all_raw_feedback.csv (local raw dump, gitignored)
+  Fallback: data/cleaned/cleaned_feedback.csv (committed PII-redacted dataset, used on fresh clones)
+  Custom:   --input <path/to/feedback.csv>
+
+Output:
+  data/cleaned/cleaned_feedback.csv
+  data/cleaned/cleaning_report.json
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import datetime as dt
 import json
@@ -94,10 +100,38 @@ def jaccard(a: set[str], b: set[str]) -> float:
     return inter / len(a | b)
 
 
-def main() -> None:
+def resolve_input_path(explicit: str | None = None, raw_path: Path = RAW_IN, fallback_path: Path = CLEAN_OUT) -> tuple[Path, str]:
+    """Select raw CSV when available, or fall back to committed PII-redacted cleaned CSV."""
+    if explicit:
+        custom = Path(explicit)
+        if not custom.exists():
+            raise FileNotFoundError(f"Requested --input file does not exist: {custom}")
+        return custom, "explicit"
+    if raw_path.exists():
+        return raw_path, "raw"
+    if fallback_path.exists():
+        return fallback_path, "committed_redacted_fallback"
+    raise FileNotFoundError(
+        f"Neither {raw_path} nor committed fallback {fallback_path} was found. "
+        "Run collectors first or pass --input <path>."
+    )
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Clean, deduplicate, and redact Splitwise feedback.")
+    parser.add_argument("--input", dest="input_path", default=None, help="Optional explicit input CSV path.")
+    args = parser.parse_args(argv)
+
     today = dt.date.today().isoformat()
+    input_path, input_mode = resolve_input_path(args.input_path)
+    if input_mode == "committed_redacted_fallback":
+        print(
+            f"[clean.py] Notice: {RAW_IN.relative_to(ROOT)} not found (fresh clone). "
+            f"Using committed PII-redacted fallback: {input_path.relative_to(ROOT)}"
+        )
+
     raw_rows: list[dict] = []
-    with RAW_IN.open("r", encoding="utf-8", newline="") as f:
+    with input_path.open("r", encoding="utf-8", newline="") as f:
         raw_rows = list(csv.DictReader(f))
 
     kept: list[dict] = []
@@ -115,7 +149,8 @@ def main() -> None:
 
     for row in raw_rows:
         raw_title = (row.get("title") or "").strip()
-        raw_text = (row.get("review_text") or "").strip()
+        # Support both raw CSV ('review_text') and committed redacted fallback ('review_text_clean').
+        raw_text = (row.get("review_text") if row.get("review_text") is not None else row.get("review_text_clean") or "").strip()
         title = strip_obvious_pii(raw_title)
         text = strip_obvious_pii(raw_text)
         if title != " ".join(raw_title.split()).strip() or text != " ".join(raw_text.split()).strip():
@@ -203,9 +238,11 @@ def main() -> None:
     by_lang = Counter(r["language"] for r in kept)
     by_country = Counter(r["country"] for r in kept)
 
+    input_label = str(input_path.relative_to(ROOT)) if input_path.is_relative_to(ROOT) else str(input_path)
     report = {
         "cleaned_at": today,
-        "input_file": str(RAW_IN.relative_to(ROOT)),
+        "input_file": input_label,
+        "input_mode": input_mode,
         "output_file": str(CLEAN_OUT.relative_to(ROOT)),
         "input_records": len(raw_rows),
         "output_unique_records": len(kept),

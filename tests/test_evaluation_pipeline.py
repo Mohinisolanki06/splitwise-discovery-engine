@@ -257,6 +257,24 @@ class TestCoordinationPaywallExclusion(unittest.TestCase):
         self.assertTrue(sens["top_1_consistent_across_all"])
         self.assertEqual(sens["unique_top_1_ids"], ["OPP1"])
 
+    def test_clean_pipeline_fresh_clone_fallback_and_env_example(self):
+        import tempfile
+        from clean import resolve_input_path
+        root = Path(__file__).resolve().parent.parent
+        env_ex = root / ".env.example"
+        self.assertTrue(env_ex.exists(), "Root .env.example must exist")
+        env_text = env_ex.read_text(encoding="utf-8")
+        self.assertIn("GROQ_API_KEY=", env_text)
+        self.assertNotIn("gsk_", env_text)
+
+        with tempfile.TemporaryDirectory() as td:
+            missing_raw = Path(td) / "all_raw_feedback.csv"
+            fb = Path(td) / "cleaned_feedback.csv"
+            fb.write_text("feedback_id,review_text_clean\nX1,hello world\n", encoding="utf-8")
+            chosen, mode = resolve_input_path(None, raw_path=missing_raw, fallback_path=fb)
+            self.assertEqual(chosen, fb)
+            self.assertEqual(mode, "committed_redacted_fallback")
+
 
 if __name__ == "__main__":
     unittest.main()
