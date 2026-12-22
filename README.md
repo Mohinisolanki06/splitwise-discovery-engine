@@ -14,7 +14,7 @@
 2. **Data Cleaning & Deduplication (`src/clean.py`)** — Exact + near-duplicate (`Jaccard >= 0.72`) removal, spam/empty filtering, language tagging (`en` / `en_hinglish`), regex PII redaction.
 3. **Relevance & Geography Classification** — Geography labelled `India` **only** on explicit text evidence (never inferred from storefront or language alone).
 4. **AI Problem Extraction (`src/extract_problems.py`)** — Production **Groq LLM (`openai/gpt-oss-120b`)** pipeline using versioned Prompt A (`prompts/problem_extraction.txt`), Pydantic schema validation, verbatim quote fidelity checking, and JSONL checkpointing.
-5. **Theme Identification & 9-Question Synthesis (`outputs/discovery_9_questions.md`)** — Unique-record theme counts with explicit denominators (`n=982` all vs `n=155` settlement subset), separating paywall noise from settlement friction.
+5. **Theme Identification & 9-Question Synthesis (`outputs/discovery_9_questions.md`)** — Unique-record theme counts with explicit denominators (`n=982` all vs `n=81` cleaned settlement subset), separating paywall noise from settlement friction.
 6. **AI Quality & Golden-Set Validation (`src/evaluate.py`, `evaluation/`)** — 20-record hand-labelled golden set comparing **Rule-Based Baseline** vs **Groq `openai/gpt-oss-120b`**, plus 5 documented real corrections (`evaluation/correction_log.csv`).
 7. **Opportunity Prioritisation (`src/generate_opportunity_report.py`)** — Weighted 5-dimension comparison (`Score = 0.20F + 0.20S + 0.25M + 0.20C + 0.15E`) with constraint-compliance flags.
 8. **Interactive Next.js Dashboard (`web/`)** — 8-page workspace with collapsible sidebar, `Ctrl+K` quick-jump palette, signed-cookie **Login / Logout** (+ 1-click Reviewer demo), deep-linked evidence drawers (`?id=GP0273`), inline human label override editor, and **Live Discovery Tester** (+ batch CSV upload).
@@ -37,7 +37,7 @@
 ### Key Data-Quality Catches
 - **Google Play 100/100 Storefront Overlap:** All 100 reviews fetched with `country="us", lang="en"` matched the `country="in", lang="en"` pool verbatim. Deduplicating on merge prevented double-counting and proved why storefront alone cannot be trusted as user geography.
 - **Strict Geography Distribution:** `India` (explicit text signal): **29** · `Global/other` (explicit): **56** · `Unknown`: **897** *(even though 724 came from `storefront=in`)*.
-- **Complaint Bias Check:** 44.3% of rated app-store reviews are 1★ (heavily driven by free-tier caps & paywalls). `paywall_limits` (**22.8%**) is isolated from settlement themes, and **20 smooth/fast-settlement praise records** are tracked separately as counter-evidence.
+- **Complaint Bias Check:** 44.3% of rated app-store reviews are 1★ (heavily driven by free-tier caps & paywalls). `paywall_limits` (**26.8%**, 263/982) is isolated from settlement themes (and strictly excluded from `coordination`), and **20 smooth/fast-settlement praise records** are tracked separately as counter-evidence.
 
 ---
 
@@ -62,7 +62,7 @@ Evaluated via `python src/evaluate.py` against [golden_set.csv](evaluation/golde
 
 *\*Baseline hit 95% partly by matching standalone `"gpay"` (`GP0222`). Taxonomy `v2.0` strictly refuses to infer geography from names, language/slang alone (`GP0067` `"bhai saab"`), or ambiguous global platforms (`GP0222` `"gpay"`), trading recall for precision. Remaining true miss: `AS0082` (lowercase `"rs"`).*
 
-> **Unsupported Inference Integrity Rule:** Previously removed hardcoded `0%` and quote-match proxies. Rates are now computed **exclusively** from human claim-support labels (`Supported` / `Partially supported` / `Unsupported` / `Unable to determine`) inside [claim_verification.csv](evaluation/claim_verification.csv) (formula: `unsupported / total_reviewed × 100`; partially supported reported separately). **Never filled with `0%`** — displays **`Not evaluated`** until human review is completed.
+> **Unsupported Inference Integrity Rule:** Hardcoded `0%` and quote-match proxies were removed. Rates are computed **exclusively** from claim-support labels (`Supported` / `Partially supported` / `Unsupported` / `Unable to determine`) inside [claim_verification.csv](evaluation/claim_verification.csv) (`unsupported / total_reviewed × 100`; partially supported reported separately). The evaluator returns **`Not evaluated`** whenever unreviewed — currently **`5.0%` (1/20) unsupported** and **`25.0%` (5/20) partially supported** via agent-assisted full-text audit.
 >
 > *Caveat:* A 20-record golden set surfaces failure modes and validates workflow design; it is **not** statistically sufficient to claim population-level accuracy (1 record = ±5.0% shift).
 

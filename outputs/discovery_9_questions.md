@@ -5,10 +5,10 @@
 - Near-duplicate audit (`Jaccard >= 0.72`): **0 remaining near-duplicates**.
 - **954 analytical-ready** records (`28` ultra-short low-info records flagged).
 - **30 deeply analysed, verbatim-verified structured extractions** (`100%` quote fidelity).
-- **20-record golden set** evaluating rule-based baseline (`Relevance F1 = 91.4%`, **`Theme Accuracy = 45.0%`** — proving why LLM extraction outperforms keywords!).
+- **20-record frozen golden set (`golden-20-frozen-v1`, SHA-256 unchanged):** Baseline theme acc `45.0%` (macro-F1 `45.1%`) → Groq `v1.0` `50.0%` (macro-F1 `43.6%`, geo `65.0%`) → **Groq `v2.0` (`openai/gpt-oss-120b`): Theme Acc `70.0%`, Macro-P/R `75.9%`, Macro-F1 `72.2%`, Geo Acc `80.0%`, Quote Fidelity `95.0%`, binary Relevance F1 `97.0%` (NOT overall accuracy), Claim Audit Unsupported `5.0% (1/20)` / Partially Supported `25.0% (5/20)`**.
 - *Separate non-verbatim context:* 9 indexed Reddit search-synthesis notes (direct Reddit JSON=403 / RSS=429 respected, excluded from counts).
 
-> **Honesty Caveat:** Public posts over-represent vocal complaints (44.3% 1-star) and paywall anger (22.8%). Silent fast settlements leave minimal trace. Hypotheses below **must be validated in Part 3 primary interviews** — public feedback reveals patterns, not population prevalence or causation.
+> **Honesty Caveat:** Public posts over-represent vocal complaints (44.3% 1-star) and paywall anger (26.8%, 263/982; excluded from `coordination`, leaving `8/982`). Silent fast settlements leave minimal trace. Hypotheses below **must be validated in Part 3 primary interviews** — public feedback reveals patterns, not population prevalence or causation.
 
 ---
 
