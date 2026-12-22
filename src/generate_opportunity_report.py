@@ -44,8 +44,8 @@ SCORING_PROVENANCE = {
         "NOT corpus-scale out-of-sample prevalence until full 954-record Groq v2.0 batch runs)."
     ),
     "other_dimensions_SMCE": (
-        "JUDGEMENT — Initial structured PM judgement drafted with AI assistance "
-        "(agent-assisted draft; independent Fellow / stakeholder calibration pending). Not blind multi-rater scored."
+        "JUDGEMENT — Initial structured PM judgement drafted with AI assistance and confirmed as-is by the Fellow "
+        "(single-rater calibration; not blind multi-rater scored; re-check after Part 3 interviews)."
     ),
     "score_interpretation": (
         "Weighted scores (e.g., 4.45/5) are structured prioritisation judgements — NOT objectively measured "

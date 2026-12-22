@@ -15,6 +15,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -102,6 +103,51 @@ class ExtractionSchemaV2(BaseModel):
         if self.country == "Unknown" and not self.geography_evidence.strip():
             self.geography_evidence = "none"
         return self
+
+
+def write_flat_csv(out_jsonl: Path, out_csv: Path) -> tuple[int, int]:
+    records = [json.loads(ln) for ln in out_jsonl.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    valid_recs = [r for r in records if r.get("schema_valid")]
+    if valid_recs:
+        cols = [
+            "feedback_id", "relevant", "relevance_label", "problem_present",
+            "problem_statement", "theme", "journey_stage", "feedback_type",
+            "sentiment", "severity", "user_segment", "country", "geography_evidence",
+            "metric_connection", "evidence_quote", "quote_exact_match", "confidence",
+            "model", "prompt_version", "taxonomy_version", "dataset_version",
+        ]
+        with out_csv.open("w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=cols + ["root_cause_value", "root_cause_status"])
+            w.writeheader()
+            for r in valid_recs:
+                flat = {c: r.get(c, "") for c in cols}
+                flat["root_cause_value"] = r.get("root_cause", {}).get("value", "")
+                flat["root_cause_status"] = r.get("root_cause", {}).get("status", "")
+                w.writerow(flat)
+    return len(valid_recs), len(records)
+
+
+def call_with_retries(client, model: str, system_prompt: str, fid: str, source: str, full_text: str, max_attempts: int = 5):
+    """Retry transient 429/5xx/connection errors with backoff (never retries schema/JSON errors here)."""
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return run_single_call(client, model, system_prompt, fid, source, full_text)
+        except (ValidationError, json.JSONDecodeError):
+            raise
+        except Exception as exc:
+            msg = str(exc)
+            is_retryable = any(k in msg.lower() for k in ("429", "rate_limit", "500", "502", "503", "504", "timeout", "connection"))
+            if not is_retryable or attempt == max_attempts:
+                raise
+            m_wait = re.search(r"try again in\s+([0-9]+(?:\.[0-9]+)?)\s*(ms|s)", msg, re.IGNORECASE)
+            if m_wait:
+                val = float(m_wait.group(1))
+                wait_s = (val / 1000.0 if m_wait.group(2).lower() == "ms" else val) + 1.5
+                wait_s = min(wait_s, 65.0)
+            else:
+                wait_s = min(8.0 * (2 ** (attempt - 1)), 60.0)
+            print(f"  [retry {attempt}/{max_attempts-1}] {fid}: waiting {wait_s:.1f}s ({msg[:100]})", flush=True)
+            time.sleep(wait_s)
 
 
 def run_single_call(client, model: str, system_prompt: str, fid: str, source: str, full_text: str):
@@ -198,7 +244,7 @@ def main() -> None:
             fid = row["feedback_id"]
             full_text = f"{row['title']} {row['review_text_clean']}".strip()
             try:
-                record = run_single_call(client, args.model, system_prompt, fid, row["source"], full_text)
+                record = call_with_retries(client, args.model, system_prompt, fid, row["source"], full_text)
                 out_f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 out_f.flush()
                 schema_valid += 1
@@ -216,47 +262,18 @@ def main() -> None:
                 out_f.flush()
             except Exception as exc:
                 msg = str(exc)
-                if "429" in msg or "rate_limit" in msg.lower():
-                    print(f"  [rate limit] {fid}: waiting 12s before retry...")
-                    time.sleep(12.0)
-                    try:
-                        record = run_single_call(client, args.model, system_prompt, fid, row["source"], full_text)
-                        out_f.write(json.dumps(record, ensure_ascii=False) + "\n")
-                        out_f.flush()
-                        schema_valid += 1
-                        if record["quote_exact_match"]:
-                            quote_exact += 1
-                    except Exception as retry_exc:
-                        errors += 1
-                        print(f"  [retry fail] {fid}: {str(retry_exc)[:160]}")
-                else:
-                    errors += 1
-                    print(f"  [warn] {fid}: {msg[:180]}")
-                    time.sleep(2.0)
+                errors += 1
+                print(f"  [warn] {fid}: {msg[:180]}", flush=True)
+                time.sleep(2.0)
 
-            if i % 10 == 0 or i == len(todo):
-                print(f"  Progress {i}/{len(todo)} | valid={schema_valid}, quote_exact={quote_exact}, errors={errors}")
+            if i % 25 == 0 or i == len(todo):
+                print(f"  Progress {i}/{len(todo)} | valid={schema_valid}, quote_exact={quote_exact}, errors={errors}", flush=True)
+            if i % 100 == 0:
+                write_flat_csv(out_jsonl, out_csv)
             time.sleep(args.sleep)
 
-    records = [json.loads(ln) for ln in out_jsonl.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    valid_recs = [r for r in records if r.get("schema_valid")]
-    if valid_recs:
-        cols = [
-            "feedback_id", "relevant", "relevance_label", "problem_present",
-            "problem_statement", "theme", "journey_stage", "feedback_type",
-            "sentiment", "severity", "user_segment", "country", "geography_evidence",
-            "metric_connection", "evidence_quote", "quote_exact_match", "confidence",
-            "model", "prompt_version", "taxonomy_version", "dataset_version",
-        ]
-        with out_csv.open("w", encoding="utf-8", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=cols + ["root_cause_value", "root_cause_status"])
-            w.writeheader()
-            for r in valid_recs:
-                flat = {c: r.get(c, "") for c in cols}
-                flat["root_cause_value"] = r.get("root_cause", {}).get("value", "")
-                flat["root_cause_status"] = r.get("root_cause", {}).get("status", "")
-                w.writerow(flat)
-    print(f"Done. Valid records in {out_csv}: {len(valid_recs)} / {len(records)}")
+    valid_n, total_n = write_flat_csv(out_jsonl, out_csv)
+    print(f"Done. Valid records in {out_csv}: {valid_n} / {total_n}", flush=True)
 
 
 if __name__ == "__main__":

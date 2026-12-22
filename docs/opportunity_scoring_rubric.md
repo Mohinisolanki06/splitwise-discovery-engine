@@ -5,7 +5,7 @@
 ## Who Assigned These Scores? (Scoring Provenance)
 - **`F` (Frequency):** **Computed programmatically** by `src/generate_opportunity_report.py:freq_score_from_adjusted_llm_pct()` from **Groq `v2.0` LLM counts adjusted by measured per-class precision** (`hits × precision / n_llm`).
   - *Critical caveat:* Currently `groq_extracted_v2.csv` covers only **`n=20` golden-set records** — so `hits × precision` equals the exact in-sample TP count, **NOT** an out-of-sample corpus prevalence estimate. Re-run `python src/extract_problems.py --all --out-prefix groq_extracted_v2` to scale the exact same formula to `n=954`.
-- **`S` (Severity), `M` (7-Day Metric Relevance), `C` (Controllability), `E` (Evidence Strength):** **JUDGEMENT — Initial structured PM judgement drafted with AI assistance** (`agent-assisted draft; independent Fellow / stakeholder calibration pending`). They have **not** been blind-scored independently by multiple PM reviewers.
+- **`S` (Severity), `M` (7-Day Metric Relevance), `C` (Controllability), `E` (Evidence Strength):** **JUDGEMENT — Initial structured PM judgement drafted with AI assistance and confirmed as-is by the Fellow** (`single-rater calibration; not blind multi-rater scored; re-check after Part 3 primary interviews`).
 - **Weighting Formula:** `Score = 0.20F + 0.20S + 0.25M + 0.20C + 0.15E` (scale `1–5`). `M` receives the highest weight (`0.25`) because the graduation project goal is specifically improving the **7-day full settlement rate**.
 
 ---

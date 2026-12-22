@@ -8,7 +8,7 @@
   },
   "scoring_provenance": {
     "frequency_F": "Programmatic — computed from Groq v2.0 LLM counts adjusted by measured per-class precision (hits × precision / n_llm). NOTE: Currently n=20 golden-set records (exact in-sample TP count, NOT corpus-scale out-of-sample prevalence until full 954-record Groq v2.0 batch runs).",
-    "other_dimensions_SMCE": "JUDGEMENT — Initial structured PM judgement drafted with AI assistance (agent-assisted draft; independent Fellow / stakeholder calibration pending). Not blind multi-rater scored.",
+    "other_dimensions_SMCE": "JUDGEMENT — Initial structured PM judgement drafted with AI assistance and confirmed as-is by the Fellow (single-rater calibration; not blind multi-rater scored; re-check after Part 3 interviews).",
     "score_interpretation": "Weighted scores (e.g., 4.45/5) are structured prioritisation judgements — NOT objectively measured probabilities of success or proven causal impact.",
     "rubric_doc": "docs/opportunity_scoring_rubric.md"
   },

@@ -87,7 +87,7 @@ Formula: `Score = 0.20F + 0.20S + 0.25M + 0.20C + 0.15E` (scale `1–5`; full 1�
 
 **Who Assigned These Scores?**
 - **`F` (Frequency):** Computed **programmatically** from **Groq `v2.0` LLM counts adjusted by measured per-class precision** (`hits × precision / n_llm`: `≥20% → 5`, `≥15% → 4`, `≥10% → 3`, `≥5% → 2`, `<5% → 1`). *Caveat: currently `n=20` golden set (exact in-sample TP count — NOT corpus-scale prevalence until the full 954-record Groq `v2.0` batch runs).*
-- **`S`, `M`, `C`, `E`:** **JUDGEMENT** — Initial **structured PM judgement drafted with AI assistance** (`agent-assisted draft; independent Fellow / stakeholder calibration pending` — not blind multi-rater scored). Each dimension carries explicit evidence IDs and rationale in `outputs/opportunity_report.json` and on `/prioritisation`.
+- **`S`, `M`, `C`, `E`:** **JUDGEMENT** — Initial **structured PM judgement drafted with AI assistance and confirmed as-is by the Fellow** (`single-rater calibration; re-check after Part 3 interviews` — not blind multi-rater scored). Each dimension carries explicit evidence IDs and rationale in `outputs/opportunity_report.json` and on `/prioritisation`.
 
 **Paywall Contamination Fix:** Tightened `paywall_limits` (now `263/982`, `26.8%`) and removed generic words (`delay`, `month`, `week`, `wait`, `never`) from `coordination`. Every `paywall_limits` record is strictly excluded from `coordination`, dropping noisy `coordination` hits from `97/982 (9.9%)` → **`8/982 (0.8%)`** (**0 paywall overlap**).
 
