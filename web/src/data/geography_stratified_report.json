@@ -1,0 +1,552 @@
+{
+  "rules_version": "2.0-strict (anti-name, anti-language-only, anti-ambiguous-GPay)",
+  "total_records": 982,
+  "records_discarded": 0,
+  "reclassified_from_v1_ingestion_count": 31,
+  "reclassified_samples": [
+    {
+      "id": "GP0058",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: 'zelle'",
+      "excerpt": "yeah man, you can have my social security number face and name in order to link zelle to an excel fu"
+    },
+    {
+      "id": "GP0135",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '€'",
+      "excerpt": "Was a great app for a long time. But some years ago they started making it unusable for free. I know"
+    },
+    {
+      "id": "GP0136",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '$'",
+      "excerpt": "1. free version is truly useless. this app is absolutely banking on you forgetting about that yearly"
+    },
+    {
+      "id": "GP0139",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: 'UK'",
+      "excerpt": "Awful. Our group decided to use this app and we all added expenses.. except you can only pay within "
+    },
+    {
+      "id": "GP0159",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '$'",
+      "excerpt": "app is great for splitting costs with your friends on trips or stuff. the new splitwise pay system W"
+    },
+    {
+      "id": "GP0181",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '€'",
+      "excerpt": "3 expanses a day makes the app practically unusable in the free version. asking for 3€ monthly for s"
+    },
+    {
+      "id": "GP0186",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: 'USD'",
+      "excerpt": "Useful app, but currency randomly switches to USD as a default when all I've ever used is AUD is the"
+    },
+    {
+      "id": "GP0200",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: 'venmo'",
+      "excerpt": "complete trash will let you venmo money into the void"
+    },
+    {
+      "id": "GP0214",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '£'",
+      "excerpt": "£40 a year for a glorified spreadsheet. or 3 expenses a day, when you are on holiday is maxed out by"
+    },
+    {
+      "id": "GP0222",
+      "old_country": "India",
+      "new_country": "Unknown",
+      "evidence": "ambiguous_multi_country_platform: 'gpay'",
+      "excerpt": "total waste. it won't even tally properly. it just documents everything, we've to calculate in the e"
+    },
+    {
+      "id": "GP0240",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '$'",
+      "excerpt": "Such a fool this app is; for a simple split, it needs a $998/year subscription."
+    },
+    {
+      "id": "GP0261",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '$'",
+      "excerpt": "Wow. Horrible change. I have no idea what happened to them. Find other alternatives. They are super,"
+    },
+    {
+      "id": "GP0268",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '$'",
+      "excerpt": "Used to be a great app but they are basically forcing you to get premium now which is $5/month or 50"
+    },
+    {
+      "id": "GP0271",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: 'venmo'",
+      "excerpt": "Unfortunately this app has really gone downhill. It used to be great, but the free features are bein"
+    },
+    {
+      "id": "GP0275",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: 'dollars'",
+      "excerpt": "Accidentally crossed over my 7 day trial period and got whacked with the 60 dollars. The policy word"
+    },
+    {
+      "id": "GP0278",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '$'",
+      "excerpt": "Horrible decreasing-value business model. I used to rave about Splitwise but now I HATE it. They kee"
+    },
+    {
+      "id": "GP0281",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '$'",
+      "excerpt": "Greed ruined this app. Can only add 3 expenses per day, which is absolutely insane, and wants you to"
+    },
+    {
+      "id": "GP0285",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: 'Venmo'",
+      "excerpt": "Splitwise website claims I have to use the App to pay with Venmo. Sure, fair enough. Install and ope"
+    },
+    {
+      "id": "GP0290",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: 'euro'",
+      "excerpt": "Splitwise used to be the best app for splitting expenses. But now they bully you into paying 45 euro"
+    },
+    {
+      "id": "GP0291",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '$'",
+      "excerpt": "Previously a five. Now its a one. I used to do all my financial splitting witht this app. They have "
+    },
+    {
+      "id": "GP0305",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: 'Zelle'",
+      "excerpt": "in love waiting three days for money to clear in a stupid app I use once a year to share costs of a "
+    },
+    {
+      "id": "AS0061",
+      "old_country": "India",
+      "new_country": "Unknown",
+      "evidence": "ambiguous_multi_country_platform: 'Gpay'",
+      "excerpt": "Abhinav Moving to Gpay Split, dont want to use split wise due to its fee. Many customers are moving."
+    },
+    {
+      "id": "AS0065",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '$'",
+      "excerpt": "Charged me without a warning Wanted to check out the free trial and they went ahead and charged me $"
+    },
+    {
+      "id": "AS0085",
+      "old_country": "India",
+      "new_country": "Unknown",
+      "evidence": "ambiguous_multi_country_platform: 'google pay'",
+      "excerpt": "too many adds previously it was good now google pay is better"
+    },
+    {
+      "id": "AS0314",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: '£'",
+      "excerpt": "Life saver No words are enough to appreciate this app. Tremendously handy. I've made all my friends "
+    },
+    {
+      "id": "AS0330",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: 'Venmo'",
+      "excerpt": "Simplifying Shared Expenses Splitwise is an essential tool for effortlessly managing shared expenses"
+    },
+    {
+      "id": "HN0091",
+      "old_country": "Global/other",
+      "new_country": "Unknown",
+      "evidence": "ambiguous_multi_country_platform: 'Revolut'",
+      "excerpt": "Revolut seems overkill for that, maybe try Splitwise?"
+    },
+    {
+      "id": "HN0094",
+      "old_country": "Global/other",
+      "new_country": "Unknown",
+      "evidence": "none",
+      "excerpt": "Now that edit window is over, I finally noticed the massive error in my wording in the second to las"
+    },
+    {
+      "id": "HN0113",
+      "old_country": "Global/other",
+      "new_country": "Unknown",
+      "evidence": "none",
+      "excerpt": "As a vegetarian teetotaler, I end up partially subsidizing most other people's meals. We do split ch"
+    },
+    {
+      "id": "HN0122",
+      "old_country": "Unknown",
+      "new_country": "Global/other",
+      "evidence": "explicit_global_evidence: 'New York'",
+      "excerpt": "Splitwise ( https://www.splitwise.com ) is hiring software engineers in Providence, RI Full-time. Re"
+    },
+    {
+      "id": "HN0134",
+      "old_country": "Global/other",
+      "new_country": "Unknown",
+      "evidence": "ambiguous_multi_country_platform: 'credit card'",
+      "excerpt": "Jon from Splitwise here. Yep - we don't include interest rates or try to price debt transfers, becau"
+    }
+  ],
+  "caution": "India-confirmed evidence is a small explicit subset. Global/other and Unknown cohorts are retained as comparison pools and must NEVER be described as Indian user behavior.",
+  "cohorts": {
+    "India": {
+      "count": 26,
+      "share_of_corpus_pct": 2.6,
+      "relevant_settlement_count": 6,
+      "relevant_settlement_pct": 23.1,
+      "avg_rating": 2.64,
+      "rated_count": 25,
+      "one_star_pct": 52.0,
+      "sources": {
+        "Google Play": 1,
+        "Apple App Store": 24,
+        "Public Forum (Hacker News)": 1
+      },
+      "sentiment": {
+        "negative": 14,
+        "neutral": 2,
+        "positive": 10
+      },
+      "sample_ids": [
+        "GP0198",
+        "AS0005",
+        "AS0027",
+        "AS0050",
+        "AS0075",
+        "AS0082",
+        "AS0087",
+        "AS0088",
+        "AS0098",
+        "AS0134",
+        "AS0136",
+        "AS0153",
+        "AS0159",
+        "AS0298",
+        "AS0313"
+      ],
+      "top_themes": [
+        {
+          "theme_key": "payment_friction",
+          "label": "Payment Friction (UPI / Rail)",
+          "unique_ids": 16,
+          "denominator": 26,
+          "pct": 61.5
+        },
+        {
+          "theme_key": "paywall_limits",
+          "label": "Paywall / Free-tier Limits",
+          "unique_ids": 11,
+          "denominator": 26,
+          "pct": 42.3
+        },
+        {
+          "theme_key": "usability",
+          "label": "Usability & UX",
+          "unique_ids": 4,
+          "denominator": 26,
+          "pct": 15.4
+        },
+        {
+          "theme_key": "trust_accuracy",
+          "label": "Trust & Accuracy",
+          "unique_ids": 2,
+          "denominator": 26,
+          "pct": 7.7
+        },
+        {
+          "theme_key": "settlement_responsibility",
+          "label": "Settlement Responsibility",
+          "unique_ids": 2,
+          "denominator": 26,
+          "pct": 7.7
+        },
+        {
+          "theme_key": "expense_splitting",
+          "label": "Expense Splitting",
+          "unique_ids": 2,
+          "denominator": 26,
+          "pct": 7.7
+        },
+        {
+          "theme_key": "other",
+          "label": "Other / General",
+          "unique_ids": 1,
+          "denominator": 26,
+          "pct": 3.8
+        },
+        {
+          "theme_key": "coordination",
+          "label": "Coordination & Reminders",
+          "unique_ids": 1,
+          "denominator": 26,
+          "pct": 3.8
+        },
+        {
+          "theme_key": "balance_clarity",
+          "label": "Balance Clarity",
+          "unique_ids": 0,
+          "denominator": 26,
+          "pct": 0.0
+        },
+        {
+          "theme_key": "payment_recording",
+          "label": "Payment Recording",
+          "unique_ids": 0,
+          "denominator": 26,
+          "pct": 0.0
+        }
+      ]
+    },
+    "Global/other": {
+      "count": 76,
+      "share_of_corpus_pct": 7.7,
+      "relevant_settlement_count": 11,
+      "relevant_settlement_pct": 14.5,
+      "avg_rating": 1.57,
+      "rated_count": 40,
+      "one_star_pct": 75.0,
+      "sources": {
+        "Google Play": 20,
+        "Apple App Store": 20,
+        "Public Forum (Hacker News)": 36
+      },
+      "sentiment": {
+        "negative": 38,
+        "neutral": 16,
+        "positive": 22
+      },
+      "sample_ids": [
+        "GP0058",
+        "GP0135",
+        "GP0136",
+        "GP0139",
+        "GP0159",
+        "GP0181",
+        "GP0186",
+        "GP0200",
+        "GP0214",
+        "GP0240",
+        "GP0261",
+        "GP0268",
+        "GP0271",
+        "GP0275",
+        "GP0278"
+      ],
+      "top_themes": [
+        {
+          "theme_key": "payment_friction",
+          "label": "Payment Friction (UPI / Rail)",
+          "unique_ids": 35,
+          "denominator": 76,
+          "pct": 46.1
+        },
+        {
+          "theme_key": "paywall_limits",
+          "label": "Paywall / Free-tier Limits",
+          "unique_ids": 25,
+          "denominator": 76,
+          "pct": 32.9
+        },
+        {
+          "theme_key": "other",
+          "label": "Other / General",
+          "unique_ids": 18,
+          "denominator": 76,
+          "pct": 23.7
+        },
+        {
+          "theme_key": "usability",
+          "label": "Usability & UX",
+          "unique_ids": 8,
+          "denominator": 76,
+          "pct": 10.5
+        },
+        {
+          "theme_key": "trust_accuracy",
+          "label": "Trust & Accuracy",
+          "unique_ids": 4,
+          "denominator": 76,
+          "pct": 5.3
+        },
+        {
+          "theme_key": "settlement_responsibility",
+          "label": "Settlement Responsibility",
+          "unique_ids": 4,
+          "denominator": 76,
+          "pct": 5.3
+        },
+        {
+          "theme_key": "expense_splitting",
+          "label": "Expense Splitting",
+          "unique_ids": 2,
+          "denominator": 76,
+          "pct": 2.6
+        },
+        {
+          "theme_key": "payment_recording",
+          "label": "Payment Recording",
+          "unique_ids": 2,
+          "denominator": 76,
+          "pct": 2.6
+        },
+        {
+          "theme_key": "balance_clarity",
+          "label": "Balance Clarity",
+          "unique_ids": 0,
+          "denominator": 76,
+          "pct": 0.0
+        },
+        {
+          "theme_key": "coordination",
+          "label": "Coordination & Reminders",
+          "unique_ids": 0,
+          "denominator": 76,
+          "pct": 0.0
+        }
+      ]
+    },
+    "Unknown": {
+      "count": 880,
+      "share_of_corpus_pct": 89.6,
+      "relevant_settlement_count": 64,
+      "relevant_settlement_pct": 7.3,
+      "avg_rating": 2.86,
+      "rated_count": 759,
+      "one_star_pct": 42.4,
+      "sources": {
+        "Google Play": 290,
+        "Apple App Store": 469,
+        "Public Forum (Hacker News)": 121
+      },
+      "sentiment": {
+        "negative": 383,
+        "positive": 363,
+        "neutral": 134
+      },
+      "sample_ids": [
+        "GP0001",
+        "GP0002",
+        "GP0003",
+        "GP0004",
+        "GP0005",
+        "GP0006",
+        "GP0007",
+        "GP0008",
+        "GP0009",
+        "GP0010",
+        "GP0011",
+        "GP0012",
+        "GP0013",
+        "GP0014",
+        "GP0015"
+      ],
+      "top_themes": [
+        {
+          "theme_key": "other",
+          "label": "Other / General",
+          "unique_ids": 499,
+          "denominator": 880,
+          "pct": 56.7
+        },
+        {
+          "theme_key": "paywall_limits",
+          "label": "Paywall / Free-tier Limits",
+          "unique_ids": 227,
+          "denominator": 880,
+          "pct": 25.8
+        },
+        {
+          "theme_key": "usability",
+          "label": "Usability & UX",
+          "unique_ids": 129,
+          "denominator": 880,
+          "pct": 14.7
+        },
+        {
+          "theme_key": "trust_accuracy",
+          "label": "Trust & Accuracy",
+          "unique_ids": 20,
+          "denominator": 880,
+          "pct": 2.3
+        },
+        {
+          "theme_key": "balance_clarity",
+          "label": "Balance Clarity",
+          "unique_ids": 14,
+          "denominator": 880,
+          "pct": 1.6
+        },
+        {
+          "theme_key": "expense_splitting",
+          "label": "Expense Splitting",
+          "unique_ids": 13,
+          "denominator": 880,
+          "pct": 1.5
+        },
+        {
+          "theme_key": "payment_friction",
+          "label": "Payment Friction (UPI / Rail)",
+          "unique_ids": 12,
+          "denominator": 880,
+          "pct": 1.4
+        },
+        {
+          "theme_key": "settlement_responsibility",
+          "label": "Settlement Responsibility",
+          "unique_ids": 12,
+          "denominator": 880,
+          "pct": 1.4
+        },
+        {
+          "theme_key": "coordination",
+          "label": "Coordination & Reminders",
+          "unique_ids": 7,
+          "denominator": 880,
+          "pct": 0.8
+        },
+        {
+          "theme_key": "payment_recording",
+          "label": "Payment Recording",
+          "unique_ids": 3,
+          "denominator": 880,
+          "pct": 0.3
+        }
+      ]
+    }
+  }
+}

@@ -192,6 +192,25 @@ class TestCoordinationPaywallExclusion(unittest.TestCase):
         self.assertEqual(coord_opp["keyword_clean_unique_ids"], len(coord_ids))
         self.assertEqual(coord_opp["keyword_denominator"], len(dash["records"]))
 
+    def test_geography_cohorts_partition_corpus_without_discarding(self):
+        import json
+        root = Path(__file__).resolve().parent.parent
+        dash = json.loads((root / "web/src/data/dashboard_data.json").read_text(encoding="utf-8"))
+        geo = json.loads((root / "outputs/geography_stratified_report.json").read_text(encoding="utf-8"))
+
+        total = len(dash["records"])
+        in_n = sum(1 for r in dash["records"] if r["country"] == "India")
+        gl_n = sum(1 for r in dash["records"] if r["country"] == "Global/other")
+        un_n = sum(1 for r in dash["records"] if r["country"] == "Unknown")
+        self.assertEqual(in_n + gl_n + un_n, total)
+        self.assertEqual(geo["records_discarded"], 0)
+        self.assertEqual(geo["cohorts"]["India"]["count"], in_n)
+        self.assertEqual(geo["cohorts"]["Global/other"]["count"], gl_n)
+        self.assertEqual(geo["cohorts"]["Unknown"]["count"], un_n)
+        self.assertEqual(dash["totals"]["geo_india"], in_n)
+        self.assertEqual(dash["totals"]["geo_global"], gl_n)
+        self.assertEqual(dash["totals"]["geo_unknown"], un_n)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -36,7 +36,11 @@
 
 ### Key Data-Quality Catches
 - **Google Play 100/100 Storefront Overlap:** All 100 reviews fetched with `country="us", lang="en"` matched the `country="in", lang="en"` pool verbatim. Deduplicating on merge prevented double-counting and proved why storefront alone cannot be trusted as user geography.
-- **Strict Geography Distribution:** `India` (explicit text signal): **29** · `Global/other` (explicit): **56** · `Unknown`: **897** *(even though 724 came from `storefront=in`)*.
+- **Strict 3-Cohort Geography Separation (`v2.0-strict`, 0 records discarded — see [geography_stratified_report.md](outputs/geography_stratified_report.md)):**
+  - **`India-confirmed`** (explicit India text cue — never names/language/standalone `GPay`): **26/982 (2.6%)**
+  - **`Global/other`** (explicit non-India currency/country/rail): **76/982 (7.7%)**
+  - **`Unknown`** (insufficient reliable evidence): **880/982 (89.6%)** *(even though 724 came from `storefront=in`)*
+  - *31 records were reclassified cleanly from `v1` ingestion regex (e.g., `$`, `€`, `£`, `USD`, `Venmo`, `Zelle` → `Global/other`; standalone `GPay` `GP0222` → `Unknown`). Global/other and Unknown patterns are **never** described as Indian user behavior.*
 - **Complaint Bias Check:** 44.3% of rated app-store reviews are 1★ (heavily driven by free-tier caps & paywalls). `paywall_limits` (**26.8%**, 263/982) is isolated from settlement themes (and strictly excluded from `coordination`), and **20 smooth/fast-settlement praise records** are tracked separately as counter-evidence.
 
 ---

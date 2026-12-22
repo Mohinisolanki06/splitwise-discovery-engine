@@ -1,0 +1,31 @@
+geography_cohort,cohort_size,theme_key,theme_label,unique_ids,pct_of_cohort,sample_ids
+India,26,other,Other / General,1,3.8,AS0402
+India,26,paywall_limits,Paywall / Free-tier Limits,11,42.3,"AS0005, AS0050, AS0087, AS0098, AS0134, AS0136, AS0298, AS0313"
+India,26,usability,Usability & UX,4,15.4,"AS0153, AS0159, AS0349, AS0395"
+India,26,payment_friction,Payment Friction (UPI / Rail),16,61.5,"AS0027, AS0050, AS0075, AS0088, AS0153, AS0159, AS0298, AS0323"
+India,26,trust_accuracy,Trust & Accuracy,2,7.7,"AS0082, AS0377"
+India,26,settlement_responsibility,Settlement Responsibility,2,7.7,"AS0088, AS0349"
+India,26,expense_splitting,Expense Splitting,2,7.7,"AS0356, AS0389"
+India,26,balance_clarity,Balance Clarity,0,0.0,
+India,26,coordination,Coordination & Reminders,1,3.8,AS0088
+India,26,payment_recording,Payment Recording,0,0.0,
+Global/other,76,other,Other / General,18,23.7,"AS0314, AS0439, AS0466, AS0500, AS0506, AS0520, GP0290, HN0006"
+Global/other,76,paywall_limits,Paywall / Free-tier Limits,25,32.9,"AS0065, AS0442, AS0444, AS0445, AS0464, AS0490, AS0499, AS0505"
+Global/other,76,usability,Usability & UX,8,10.5,"AS0504, GP0135, GP0261, GP0268, HN0023, HN0060, HN0075, HN0109"
+Global/other,76,payment_friction,Payment Friction (UPI / Rail),35,46.1,"AS0330, AS0425, AS0435, AS0467, AS0499, AS0504, AS0511, GP0058"
+Global/other,76,trust_accuracy,Trust & Accuracy,4,5.3,"AS0444, AS0505, HN0061, HN0116"
+Global/other,76,settlement_responsibility,Settlement Responsibility,4,5.3,"HN0015, HN0105, HN0118, HN0144"
+Global/other,76,expense_splitting,Expense Splitting,2,2.6,"GP0186, HN0145"
+Global/other,76,balance_clarity,Balance Clarity,0,0.0,
+Global/other,76,coordination,Coordination & Reminders,0,0.0,
+Global/other,76,payment_recording,Payment Recording,2,2.6,"HN0105, HN0108"
+Unknown,880,other,Other / General,499,56.7,"AS0003, AS0004, AS0006, AS0008, AS0014, AS0015, AS0018, AS0019"
+Unknown,880,paywall_limits,Paywall / Free-tier Limits,227,25.8,"AS0001, AS0007, AS0010, AS0011, AS0012, AS0013, AS0029, AS0043"
+Unknown,880,usability,Usability & UX,129,14.7,"AS0002, AS0009, AS0016, AS0017, AS0052, AS0071, AS0072, AS0083"
+Unknown,880,payment_friction,Payment Friction (UPI / Rail),12,1.4,"AS0061, AS0085, AS0437, AS0459, GP0085, GP0112, GP0141, GP0156"
+Unknown,880,trust_accuracy,Trust & Accuracy,20,2.3,"AS0106, AS0154, AS0246, AS0362, AS0386, AS0413, GP0051, GP0055"
+Unknown,880,settlement_responsibility,Settlement Responsibility,12,1.4,"AS0242, AS0308, AS0342, AS0380, AS0489, AS0498, GP0140, GP0256"
+Unknown,880,expense_splitting,Expense Splitting,13,1.5,"AS0029, AS0106, AS0119, AS0304, AS0309, AS0312, AS0373, AS0390"
+Unknown,880,balance_clarity,Balance Clarity,14,1.6,"AS0029, AS0058, AS0106, AS0265, AS0286, AS0317, AS0346, AS0463"
+Unknown,880,coordination,Coordination & Reminders,7,0.8,"AS0026, AS0187, AS0285, AS0319, AS0403, AS0457, HN0113"
+Unknown,880,payment_recording,Payment Recording,3,0.3,"GP0005, GP0224, HN0038"
