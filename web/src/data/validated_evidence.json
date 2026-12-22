@@ -1527,7 +1527,7 @@
       "quote_exact_match": "True",
       "source_excerpt": "No UPI or credit card option Why no UPI, credit card option to pay it",
       "support_label": "supported",
-      "reviewer_note": "he user reports the unavailability of preferred payment methods such as UPI and credit cards, creating friction in settling shared expenses."
+      "reviewer_note": "The user reports the unavailability of preferred payment methods such as UPI and credit cards, creating friction in settling shared expenses."
     },
     {
       "feedback_id": "AS0082",
@@ -1602,7 +1602,7 @@
       "quote_exact_match": "True",
       "source_excerpt": "Wrong amount shown as your share I entered 41k as expense to a group. The group’s expense is 86k today and it is showing that my share is 29k. How is that possible when I actually entered an expense much more than 29k? Instead of driving subscriptions may be focus on your algo?",
       "support_label": "partially_supported",
-      "reviewer_note": "The user reports an incorrect personal expense share, where their ₹41,000 contribution does not align with the displayed ₹29,000 share, suggesting a potential expense allocation or balance calculation issue."
+      "reviewer_note": "The user reports an incorrect personal expense share, where their 41k contribution does not align with the displayed 29k share (currency unspecified in source), suggesting a potential expense allocation or balance calculation issue."
     },
     {
       "feedback_id": "AS0342",
@@ -1662,7 +1662,7 @@
       "quote_exact_match": "True",
       "source_excerpt": "> That Splitwise entry isn't a bank transaction until maybe weeks later when I get a Venmo payment from a roommate covering several Splitwise requests, and for my budget I want to match up the $100 charge at the grocery store with the $50 Splitwise request with the $250 Venmo payment that was only partially for the $50 owed on groceries... not an easy problem to solve in a general way that makes lots of users happy. When you spend $100 at the gro",
       "support_label": "supported",
-      "reviewer_note": "he user highlights a mismatch between expense entries and actual bank transactions, as roommates often make consolidated payments weeks later, creating delays in reconciling recorded expenses with real payments."
+      "reviewer_note": "The user highlights a mismatch between expense entries and actual bank transactions, as roommates often make consolidated payments weeks later, creating delays in reconciling recorded expenses with real payments."
     },
     {
       "feedback_id": "HN0113",
