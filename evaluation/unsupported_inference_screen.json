@@ -1,0 +1,63 @@
+{
+  "status": "Heuristic screen completed (does not replace human claim review)",
+  "total_checked": 20,
+  "flagged_records": 5,
+  "flagged_rate": 0.25,
+  "findings": [
+    {
+      "feedback_id": "GP0067",
+      "flags": [
+        {
+          "rule": "quote_check_ellipsis_in_source",
+          "severity": "low",
+          "detail": "Original source itself contains literal ellipses; verify manually that quote was not stitched."
+        }
+      ]
+    },
+    {
+      "feedback_id": "GP0208",
+      "flags": [
+        {
+          "rule": "hedged_source_labelled_directly_stated",
+          "severity": "medium",
+          "detail": "Source hedges ('I think') but root_cause_status was marked 'directly_stated'."
+        }
+      ]
+    },
+    {
+      "feedback_id": "AS0075",
+      "flags": [
+        {
+          "rule": "bare_question_inflated_to_problem",
+          "severity": "high",
+          "detail": "Short bare question (15 words) without explicit failure language was labelled problem_present=true, severity=high."
+        },
+        {
+          "rule": "feature_request_inflated_to_high_severity",
+          "severity": "high",
+          "detail": "Classified as feature_request yet marked problem_present=true & severity=high without failure language."
+        }
+      ]
+    },
+    {
+      "feedback_id": "AS0088",
+      "flags": [
+        {
+          "rule": "hedged_source_labelled_directly_stated",
+          "severity": "medium",
+          "detail": "Source hedges ('i think') but root_cause_status was marked 'directly_stated'."
+        }
+      ]
+    },
+    {
+      "feedback_id": "HN0061",
+      "flags": [
+        {
+          "rule": "hedged_source_labelled_directly_stated",
+          "severity": "medium",
+          "detail": "Source hedges ('maybe') but root_cause_status was marked 'directly_stated'."
+        }
+      ]
+    }
+  ]
+}

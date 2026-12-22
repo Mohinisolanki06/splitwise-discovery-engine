@@ -1,4 +1,5 @@
 {
+  "archive_integrity_notice": "ARCHIVED v1.0 SNAPSHOT — DO NOT REPORT v1 unsupported_inference_rate VALUES AS GENUINE CHECKS. In v1, groq_evaluation.unsupported_inference_rate (0.15) was a quote-mismatch proxy (1 - 0.85), and curated_extraction_quality.unsupported_inference_rate (0.0) was an untested hardcoded placeholder. Both were replaced in v2.0 (see evaluation_results.json and src/check_unsupported_inference.py).",
   "golden_set_size": 20,
   "caveat": "A 20-record golden set is useful for initial validation and error discovery, NOT statistically sufficient to claim precise population-level accuracy.",
   "baseline_evaluated": "preliminary_rule_based_keywords_v1",
@@ -88,6 +89,7 @@
     "schema_validity_rate": 1.0,
     "quote_exact_fidelity_rate": 0.85,
     "unsupported_inference_rate": 0.15,
+    "deprecated_proxy_warning": "0.15 was quote-mismatch proxy (1 - quote_exact_fidelity_rate), NOT a genuine unsupported-inference evaluation. v2.0 reports status='Not evaluated' for v1.",
     "relevance": {
       "n": 20,
       "tp": 17,
@@ -332,7 +334,8 @@
     "n_curated": 30,
     "schema_validity_rate": 1.0,
     "evidence_quote_fidelity_rate": 1.0,
-    "unsupported_inference_rate": 0.0
+    "unsupported_inference_rate": 0.0,
+    "deprecated_placeholder_warning": "0.0 was an UNTESTED hardcoded placeholder, NOT a measured zero. Do not cite as 0% unsupported inference.",
   },
   "confusion_matrix": {
     "trust_accuracy": {

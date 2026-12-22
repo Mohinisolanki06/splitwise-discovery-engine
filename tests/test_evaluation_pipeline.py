@@ -144,6 +144,35 @@ class TestUnsupportedInferenceCalculation(unittest.TestCase):
         self.assertEqual(mixed["agent_assisted_count"], 1)
         self.assertEqual(mixed["independent_human_count"], 1)
 
+    def test_deterministic_unsupported_inference_screen(self):
+        from check_unsupported_inference import inspect_extraction_record, run_check
+        import tempfile
+
+        # Catches bare question inflated to high severity (like AS0075)
+        q_flags = inspect_extraction_record(
+            {"problem_present": "true", "severity": "high", "root_cause_status": "inferred", "country": "India", "evidence_quote": "Why no UPI, credit card option to pay it"},
+            "Why no UPI, credit card option to pay it",
+        )
+        rules = {f["rule"] for f in q_flags}
+        self.assertIn("bare_question_inflated_to_problem", rules)
+
+        # Catches hedged source labelled directly_stated (like GP0208)
+        h_flags = inspect_extraction_record(
+            {"problem_present": "true", "severity": "high", "root_cause_status": "directly_stated", "country": "Unknown", "evidence_quote": "I think there might be a bug"},
+            "I think there might be a bug in the app.",
+        )
+        self.assertIn("hedged_source_labelled_directly_stated", {f["rule"] for f in h_flags})
+
+        # Empty input returns Not evaluated (NEVER 0.0!)
+        with tempfile.TemporaryDirectory() as td:
+            ext = Path(td) / "ext.csv"
+            cl = Path(td) / "cl.csv"
+            ext.write_text("feedback_id,problem_present\n", encoding="utf-8")
+            cl.write_text("feedback_id,title,review_text_clean\n", encoding="utf-8")
+            empty_res = run_check(ext, cl)
+            self.assertEqual(empty_res["status"], "Not evaluated")
+            self.assertIsNone(empty_res["flagged_rate"])
+
 
 class TestEvaluationMetricsAndPendingState(unittest.TestCase):
     def test_empty_dataset_and_missing_predictions(self):
