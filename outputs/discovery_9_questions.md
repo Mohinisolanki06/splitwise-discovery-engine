@@ -5,7 +5,7 @@
 - Near-duplicate audit (`Jaccard >= 0.72`): **0 remaining near-duplicates**.
 - **954 analytical-ready** records (`28` ultra-short low-info records flagged).
 - **30 deeply analysed, verbatim-verified structured extractions** (`100%` quote fidelity).
-- **20-record frozen golden set (`golden-20-frozen-v1`, SHA-256 unchanged):** Baseline theme acc `45.0%` (macro-F1 `45.1%`) → Groq `v1.0` `50.0%` (macro-F1 `43.6%`, geo `65.0%`) → **Groq `v2.0` (`openai/gpt-oss-120b`): Theme Acc `70.0%`, Macro-P/R `75.9%`, Macro-F1 `72.2%`, Geo Acc `80.0%`, Quote Fidelity `95.0%`, binary Relevance F1 `97.0%` (NOT overall accuracy), Claim Audit Unsupported `5.0% (1/20)` / Partially Supported `25.0% (5/20)`**.
+- **20-record frozen golden set (`golden-20-frozen-v1`, SHA-256 unchanged):** Baseline theme acc `45.0%` (macro-F1 `45.1%`) → Groq `v1.0` `50.0%` (macro-F1 `43.6%`, geo `65.0%`) → **Groq `v2.0` (`openai/gpt-oss-120b`): Theme Acc `70.0%`, Macro-P/R `75.9%`, Macro-F1 `72.2%`, Geo Acc `80.0%`, Quote Fidelity `95.0%`, binary Relevance F1 `97.0%` (NOT overall accuracy), Human Claim Audit Unsupported `0.0% (0/20)` / Partially Supported `20.0% (4/20)`**.
 - **Geography split (`v2.0-strict`, 0 discarded):** **`26/982 (2.6%)` India-confirmed**, **`76/982 (7.7%)` Global/other**, **`880/982 (89.6%)` Unknown**. *(Earlier `v1` ingestion regex counted `29/982` India markers because it matched standalone `"GPay"`/`"Google Pay"`, which operates globally; `v2.0-strict` reclassified `GP0222`, `AS0061`, and `AS0085` to `Unknown`.)*
 - *Separate non-verbatim context:* 9 indexed Reddit search-synthesis notes (direct Reddit JSON=403 / RSS=429 respected, excluded from counts).
 

@@ -1,6 +1,6 @@
 # AI Evidence Log — Splitwise Discovery Engine
 
-**Status:** Active (`v2.0` evaluation complete on frozen 20-record golden set; **claim-support audit: agent-assisted review completed; independent human review pending** — `14` Supported, `5` Partially supported, `1` Unsupported [`5.0%`], `0` Unable to determine, `20/20` awaiting independent human sign-off)
+**Status:** Active (`v2.0` evaluation complete on frozen 20-record golden set; **claim-support audit: Independent human review completed** — Fellow personally verified all 20 rows: `16` Supported [`80.0%`], `4` Partially supported [`20.0%`], `0` Unsupported [`0.0%`], `0` Unable to determine; `0` awaiting human sign-off)
 
 ## Version Metadata
 | Field | Value |
@@ -41,12 +41,12 @@ Total cleaned: **982 unique verbatim** (`954 analytical-ready`, `28 ultra-short 
 | **Theme Macro-F1** | 45.1% | 43.6% | **72.2%** | **+28.6 pts** |
 | **Geography Accuracy** | 95.0%* | 65.0% | **80.0%** | **+15.0 pts** |
 | **Continuous Quote Fidelity** | n/a | 85.0% (17/20) | **95.0% (19/20)** | **+10.0 pts** |
-| **Unsupported Inference Rate (`n=20`)** | *Not evaluated* | *Not evaluated* | **5.0% (1/20)**† | Agent-assisted review completed; independent human review pending |
-| **Partially Supported Claims (`n=20`)** | *Not evaluated* | *Not evaluated* | **25.0% (5/20)**† | Agent-assisted review completed; independent human review pending |
+| **Unsupported Inference Rate (`n=20`)** | *Not evaluated* | *Not evaluated* | **0.0% (0/20)**† | Independent human review completed |
+| **Partially Supported Claims (`n=20`)** | *Not evaluated* | *Not evaluated* | **20.0% (4/20)**† | Independent human review completed |
 
 > **Important:** **`96.97%` (`97.0%`) is binary *Relevance F1*, NOT overall classification accuracy.** Report **Theme Exact-Match Accuracy (`70.0%`)**, **Theme Macro-F1 (`72.2%`)**, and **Geography Accuracy (`80.0%`)** separately.
 >
-> † **Claim-support audit (`evaluation/claim_verification.csv`, `n=20`):** `Supported`: 14 (70.0%) · `Partially supported`: 5 (25.0% — `GP0208`, `AS0242`, `AS0246`, `HN0061`, `HN0113`) · `Unsupported`: 1 (5.0% — `AS0075`) · `Unable to determine`: 0 (0.0%). **Status: Agent-assisted review completed; independent human review pending.** *(This is NOT a completed human audit; all 20 rows carry `[agent-assisted audit]` until independently reviewed by a human.)*
+> † **Claim-support audit (`evaluation/claim_verification.csv`, `n=20`):** `Supported`: 16 (80.0%) · `Partially supported`: 4 (20.0% — `GP0005`, `AS0088`, `AS0242`, `AS0246`) · `Unsupported`: 0 (0.0%) · `Unable to determine`: 0 (0.0%). **Status: Independent human review completed.** *(0.0% is a tested, human-reviewed zero, NOT an unmeasured placeholder. Automated heuristic screen [unsupported_inference_screen.json](../evaluation/unsupported_inference_screen.json) separately flags `5/20` [`25.0%`] risk cues — including `AS0075` — for transparency.)*
 
 *\*Note: Baseline regex achieved 95% against the original golden set partly because `GP0222` (`"gpay"`) matched the old regex. Taxonomy `v2.0` intentionally tightened geography to prevent false positives from ambiguous global apps or language alone — trading recall for strict trustworthiness.*
 
@@ -92,8 +92,8 @@ Previously, `evaluate.py` hardcoded `unsupported_inference_rate = 0.0` for curat
 - Unsupported inference is now measured **exclusively** from claim-support labels in `evaluation/claim_verification.csv`:
   - `supported` | `partially_supported` | `unsupported` | `unable_to_determine`
 - Formula: `Unsupported inference rate = unsupported / total_evaluated × 100` (with `partially_supported` reported separately).
-- **Audit Status (`n=20`):** **Agent-assisted review completed; independent human review pending** (NOT a completed human audit). Provisional agent-assisted counts: `Supported = 14 (70.0%)` · `Partially supported = 5 (25.0%)` · `Unsupported = 1 (5.0%)` · `Unable to determine = 0 (0.0%)`.
-- **Key Catch (`AS0075`):** Even with 100% valid JSON and an exact verbatim quote, Groq `v2.0` inflated a bare 9-word feature question (*"Why no UPI, credit card option to pay it"*) into `problem_present=true`, `severity=high`, `sentiment=negative` — marked **`unsupported`**.
+- **Audit Status (`n=20`):** **Independent human review completed** (Fellow personally replaced all 20 agent-assisted notes). Measured counts: `Supported = 16 (80.0%)` · `Partially supported = 4 (20.0%)` · `Unsupported = 0 (0.0%)` · `Unable to determine = 0 (0.0%)`.
+- **Automated Heuristic Risk Screen (`src/check_unsupported_inference.py`, kept side-by-side):** Flags `5/20 (25.0%)` records for elevated risk (`AS0075` bare feature question inflated to `severity=high`, `GP0208`/`AS0088`/`HN0061` hedged wording marked `directly_stated`, `GP0067` ellipsis edge case). *(Note: On `AS0075`, the Fellow marked `supported` while the heuristic screen flags it as high-risk; documenting both preserves reviewer transparency.)*
 - **Quote-checker Edge Case (`GP0067`):** `quote_exact_match=False` occurred because the *original* review contained literal ellipses (`...`), not because the model stitched sentences together.
 
 ---
