@@ -130,7 +130,7 @@ export default function OverviewPage() {
         <StatCard
           label="Settlement-Relevant Subset"
           value={totals.relevant}
-          subtext={`${((totals.relevant / totals.total_records) * 100).toFixed(1)}% of total (rule-based preview; LLM pending)`}
+          subtext={`${((totals.relevant / totals.total_records) * 100).toFixed(1)}% of total (Groq v2.0-prompt LLM, 954/954 analytical-ready)`}
           icon={<Target className="h-4 w-4" />}
           accent="blue"
         />

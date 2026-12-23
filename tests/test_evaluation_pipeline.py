@@ -236,14 +236,19 @@ class TestCoordinationPaywallExclusion(unittest.TestCase):
         dash = json.loads((root / "web/src/data/dashboard_data.json").read_text(encoding="utf-8"))
         opp = json.loads((root / "outputs/opportunity_report.json").read_text(encoding="utf-8"))
 
-        coord_ids = {r["id"] for r in dash["records"] if "coordination" in r["themes"]}
-        paywall_ids = {r["id"] for r in dash["records"] if "paywall_limits" in r["themes"]}
+        coord_ids = {r["id"] for r in dash["records"] if "coordination" in r.get("rule_keyword_themes", r["themes"])}
+        paywall_ids = {r["id"] for r in dash["records"] if "paywall_limits" in r.get("rule_keyword_themes", r["themes"])}
         self.assertEqual(coord_ids & paywall_ids, set(), "paywall_limits IDs must not appear in coordination")
+        coord_llm_ids = {r["id"] for r in dash["records"] if "coordination" in r["themes"]}
+        paywall_llm_ids = {r["id"] for r in dash["records"] if "paywall_limits" in r["themes"]}
+        self.assertEqual(coord_llm_ids & paywall_llm_ids, set(), "LLM paywall_limits IDs must not overlap LLM coordination")
         for known_noise in ("GP0047", "GP0060", "GP0097", "GP0287", "AS0321"):
             self.assertNotIn(known_noise, coord_ids, f"{known_noise} is paywall/billing noise")
+            self.assertNotIn(known_noise, coord_llm_ids, f"{known_noise} is paywall/billing noise in LLM output")
 
         coord_opp = next(o for o in opp["opportunities"] if o["theme_key"] == "coordination")
         self.assertEqual(coord_opp["keyword_clean_unique_ids"], len(coord_ids))
+        self.assertEqual(coord_opp["groq_v2_ai_hits"], len(coord_llm_ids))
         self.assertEqual(coord_opp["keyword_denominator"], len(dash["records"]))
 
     def test_geography_cohorts_partition_corpus_without_discarding(self):
@@ -290,11 +295,12 @@ class TestCoordinationPaywallExclusion(unittest.TestCase):
         self.assertEqual(len(sens["scenarios"]), 6)
         self.assertFalse(sens["top_1_consistent_across_all"])
         self.assertEqual(sens["unique_top_1_ids"], ["OPP1", "OPP4"])
-        self.assertEqual(sens["score_perturbation_oat"]["total_tests"], 64)
-        self.assertFalse(sens["score_perturbation_oat"]["top_1_changes"])
-        self.assertEqual(sens["score_perturbation_pairwise"]["total_tests"], 140)
+        self.assertEqual(sens["score_perturbation_oat"]["total_tests"], 61)
+        self.assertTrue(sens["score_perturbation_oat"]["top_1_changes"])
+        self.assertEqual(sens["score_perturbation_pairwise"]["total_tests"], 125)
         self.assertTrue(sens["score_perturbation_pairwise"]["top_1_changes"])
-        self.assertIn("OPP4", sens["plain_verdict"])
+        self.assertIn("OPP1", sens["plain_verdict"])
+        self.assertEqual(opp["denominator_groq_v2"], 954)
 
     def test_clean_pipeline_fresh_clone_fallback_and_env_example(self):
         import tempfile

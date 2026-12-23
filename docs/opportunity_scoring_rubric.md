@@ -3,8 +3,8 @@
 > **Interpretation Guardrail:** Weighted scores (e.g., **`4.45 / 5`**) are **structured prioritisation judgements** used to compare candidate opportunities transparently under hard assignment constraints. They are **NOT** objectively measured probabilities of success, validated causal effects, or statistical confidence scores.
 
 ## Who Assigned These Scores? (Scoring Provenance)
-- **`F` (Frequency):** **Computed programmatically** by `src/generate_opportunity_report.py:freq_score_from_adjusted_llm_pct()` from **Groq `v2.0` LLM counts adjusted by measured per-class precision** (`hits × precision / n_llm`).
-  - *Critical caveat:* Currently `groq_extracted_v2.csv` covers only **`n=20` golden-set records** — so `hits × precision` equals the exact in-sample TP count, **NOT** an out-of-sample corpus prevalence estimate. Re-run `python src/extract_problems.py --all --out-prefix groq_extracted_v2` to scale the exact same formula to `n=954`.
+- **`F` (Frequency):** **Computed programmatically** by `src/generate_opportunity_report.py:freq_score_from_adjusted_llm_pct()` from **full-corpus Groq `v2.0`-prompt LLM counts (`groq_extracted_v3.csv`, `n=954` analytical-ready records)** adjusted by measured per-class precision from the frozen `n=20` golden set (`hits × precision / 954`).
+  - *Critical caveat:* Per-class precision `P` is measured on the small frozen **`n=20` golden set** (1 record shifts `P`). Raw unadjusted `n=954` counts are always displayed alongside adjusted counts so reviewers can compare both!
 - **`S` (Severity), `M` (7-Day Metric Relevance), `C` (Controllability), `E` (Evidence Strength):** **JUDGEMENT — Initial structured PM judgement drafted with AI assistance and confirmed as-is by the Fellow** (`single-rater calibration; not blind multi-rater scored; re-check after Part 3 primary interviews`).
 - **Weighting Formula:** `Score = 0.20F + 0.20S + 0.25M + 0.20C + 0.15E` (scale `1–5`). `M` receives the highest weight (`0.25`) because the graduation project goal is specifically improving the **7-day full settlement rate**.
 
@@ -12,14 +12,16 @@
 
 ## 1–5 Rubric Definitions
 
-### `F` — Frequency *(Programmatic, Precision-Adjusted LLM Share: `hits × precision / n_llm`)*
+### `F` — Frequency *(Programmatic, Precision-Adjusted Full-Corpus LLM Share: `hits × precision / 954`)*
+Calibrated for `n=954` analytical-ready records where `paywall_limits` (`36.2%`) and `usability` (`33.9%`) dominate total volume and individual settlement-journey themes span `~0.8%–3.0%`:
+
 | Score | Threshold | Meaning |
 |---:|---|---|
-| **5** | `≥ 20.0%` adjusted LLM share | Very widespread across precision-adjusted LLM classifications |
-| **4** | `15.0%–19.9%` adjusted LLM share | High share (e.g., `payment_recording`: `3/20 × 100% = 3.00`, `15.0%`) |
-| **3** | `10.0%–14.9%` adjusted LLM share | Recurring (e.g., `trust_accuracy`: `4/20 × 50% = 2.00`, `10.0%`; `H6`: `2/20 × 100% = 2.00`, `10.0%`) |
-| **2** | `5.0%–9.9%` adjusted LLM share | Lower share after precision adjustment (e.g., `balance_clarity`: `3/20 × 33.3% = 1.00`, `5.0%`) |
-| **1** | `< 5.0%` adjusted LLM share | Rare / negligible after precision adjustment |
+| **5** | `≥ 2.5%` adjusted share (`≥24/954`) | Highest in-scope settlement share (e.g., `payment_recording`: `28/954 × 100% = 28.00`, `2.94%`) |
+| **4** | `2.0%–2.49%` adjusted share | High share (e.g., `expense_splitting`: `21/954 × 100% = 21.00`, `2.20%`) |
+| **3** | `1.5%–1.99%` adjusted share | Recurring (e.g., `coordination`: `16/954 × 100% = 16.00`, `1.68%`; `payment_friction`: `37×50% = 18.50`, `1.94%`) |
+| **2** | `1.0%–1.49%` adjusted share | Lower share (e.g., `H6 / settlement_responsibility`: `11/954 × 100% = 11.00`, `1.15%`) |
+| **1** | `< 1.0%` adjusted share | Low precision-adjusted share (e.g., `trust_accuracy`: `17×50% = 8.50`, `0.89%`; `balance_clarity`: `24×33.3% = 8.00`, `0.84%`) |
 
 *Caveat:* Raw keyword hits (`n=982`, paywall excluded from `coordination`) and curated reads (`n=30`) remain visible beside the precision-adjusted LLM column so reviewers can triangulate across all three pools.
 
@@ -64,10 +66,10 @@
 ## Sensitivity Analysis (Weights + `±1` Score Perturbations)
 `src/generate_opportunity_report.py` tests **three** layers of sensitivity:
 1. **6 weight scenarios** (Default, Equal, Frequency-Heavy, Evidence-First, Strict Controllability, Impact/Metric-First).
-2. **One-at-a-time (OAT) `±1` score perturbations** on every opportunity × dimension (`64` tests, clamped to `[1, 5]`).
-3. **Pairwise `±1` judgement shifts** (`#1` drops `−1` on one dimension while a runner-up gains `+1` on one dimension — `140` tests).
+2. **One-at-a-time (OAT) `±1` score perturbations** on every opportunity × dimension (`61` tests, clamped to `[1, 5]`).
+3. **Pairwise `±1` judgement shifts** (`#1` drops `−1` on one dimension while a runner-up gains `+1` on one dimension — `125` tests).
 
-**Plain finding:** `#1` (`OPP1`) **DOES change** under `Frequency-Heavy` weight (`5/6` scenarios keep `OPP1` `#1`; `Freq-Heavy` flips `#1` to `OPP4`!) and under `7/140` pairwise `±1` shifts (`OPP4` overtakes `OPP1`, e.g., `OPP1 M −1 & OPP4 M +1 → OPP4 wins 4.25 vs 4.20`). `#1` does **NOT** change under any single-score `±1` shift (`0/64` OAT tests).
+**Plain finding:** At full `n=954` LLM scale, `#1` (`OPP4`: `4.20/5`) and `#2` (`OPP1`: `4.05/5`) sit in a **close dead heat (`0.15` gap)**: `#1` flips to `OPP1` under `3/6` weight scenarios (Evidence-First `4.20`, Strict Controllability `4.50`, Impact/Metric-First `4.55`), `5/61` OAT `±1` tests (e.g., `OPP4 F: 5→4`), and `102/125` pairwise `±1` shifts — proving Part 3 India interviews are required to separate `OPP4` vs `OPP1`.
 
 Results are emitted dynamically to `outputs/opportunity_report.json` (`sensitivity_analysis`), `outputs/opportunity_sensitivity_report.md`, and the interactive **Sensitivity Check** panel on `/prioritisation`.
 

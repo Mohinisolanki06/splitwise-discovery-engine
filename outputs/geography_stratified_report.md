@@ -20,13 +20,14 @@ The remaining **24** reclassifications moved explicit non-India cues (`$`, `€`
 ## Side-by-Side Theme Distribution Across Cohorts
 | Theme | India-confirmed (n=26) | Global/other (n=76) | Unknown (n=880) |
 |---|---:|---:|---:|
-| Other / General | 1/26 (3.8%) | 18/76 (23.7%) | 499/880 (56.7%) |
-| Paywall / Free-tier Limits | 11/26 (42.3%) | 25/76 (32.9%) | 227/880 (25.8%) |
-| Usability & UX | 4/26 (15.4%) | 8/76 (10.5%) | 129/880 (14.7%) |
-| Payment Friction (UPI / Rail) | 16/26 (61.5%) | 35/76 (46.1%) | 12/880 (1.4%) |
-| Trust & Accuracy | 2/26 (7.7%) | 4/76 (5.3%) | 20/880 (2.3%) |
-| Settlement Responsibility | 2/26 (7.7%) | 4/76 (5.3%) | 12/880 (1.4%) |
-| Expense Splitting | 2/26 (7.7%) | 2/76 (2.6%) | 13/880 (1.5%) |
-| Balance Clarity | 0/26 (0.0%) | 0/76 (0.0%) | 14/880 (1.6%) |
-| Coordination & Reminders | 1/26 (3.8%) | 0/76 (0.0%) | 7/880 (0.8%) |
-| Payment Recording | 0/26 (0.0%) | 2/76 (2.6%) | 3/880 (0.3%) |
+| Paywall / Free-tier Limits | 11/26 (42.3%) | 23/76 (30.3%) | 312/880 (35.5%) |
+| Usability & UX | 3/26 (11.5%) | 12/76 (15.8%) | 308/880 (35.0%) |
+| Other / General | 1/26 (3.8%) | 9/76 (11.8%) | 101/880 (11.5%) |
+| Insufficient Evidence | 0/26 (0.0%) | 2/76 (2.6%) | 46/880 (5.2%) |
+| Payment Friction (UPI / Rail) | 8/26 (30.8%) | 17/76 (22.4%) | 12/880 (1.4%) |
+| Payment Recording | 1/26 (3.8%) | 8/76 (10.5%) | 19/880 (2.2%) |
+| Balance Clarity | 0/26 (0.0%) | 0/76 (0.0%) | 24/880 (2.7%) |
+| Expense Splitting | 1/26 (3.8%) | 1/76 (1.3%) | 19/880 (2.2%) |
+| Trust & Accuracy | 1/26 (3.8%) | 0/76 (0.0%) | 16/880 (1.8%) |
+| Coordination & Reminders | 0/26 (0.0%) | 2/76 (2.6%) | 14/880 (1.6%) |
+| Settlement Responsibility | 0/26 (0.0%) | 2/76 (2.6%) | 9/880 (1.0%) |

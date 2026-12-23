@@ -75,10 +75,10 @@ export default function ThemesPage() {
         <div className="flex items-start gap-2.5 text-xs leading-relaxed text-blue-950">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
           <div>
-            <strong>Unique-record counting rule:</strong> One review can mention multiple themes,
-            so percentages sum above 100%. Frequency in public feedback ≠ prevalence among all
-            Splitwise users. Tags below are{" "}
-            <strong>preliminary rule-based counts</strong> pending Groq LLM extraction & golden-set validation.
+            <strong>Unique-record counting rule:</strong> Frequency in public feedback ≠ prevalence among all
+            Splitwise users. Primary themes below come from{" "}
+            <strong>full-corpus Groq LLM extraction (954/954 analytical-ready records, Prompt v2.0)</strong>{" "}
+            with exact model provenance stamped per row; 28 ultra-short reviews remain <code>low_info_rule_only</code>.
           </div>
         </div>
         <div className="inline-flex shrink-0 rounded-lg border border-blue-200 bg-white p-1 text-xs">

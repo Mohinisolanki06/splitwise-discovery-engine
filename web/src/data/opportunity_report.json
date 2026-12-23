@@ -7,21 +7,21 @@
     "E": 0.15
   },
   "scoring_provenance": {
-    "frequency_F": "Programmatic — computed from Groq v2.0 LLM counts adjusted by measured per-class precision (hits × precision / n_llm). NOTE: Currently n=20 golden-set records (exact in-sample TP count, NOT corpus-scale out-of-sample prevalence until full 954-record Groq v2.0 batch runs).",
+    "frequency_F": "Programmatic — computed from FULL-CORPUS Groq v2.0-prompt LLM counts (n=954 analytical-ready records in groq_extracted_v3.csv) adjusted by measured per-class precision from the frozen n=20 golden set (hits × precision / 954). Note: precision P comes from n=20, so raw unadjusted n=954 counts are displayed right beside it.",
     "other_dimensions_SMCE": "JUDGEMENT — Initial structured PM judgement drafted with AI assistance and confirmed as-is by the Fellow (single-rater calibration; not blind multi-rater scored; re-check after Part 3 interviews).",
-    "score_interpretation": "Weighted scores (e.g., 4.45/5) are structured prioritisation judgements — NOT objectively measured probabilities of success or proven causal impact.",
+    "score_interpretation": "Weighted scores (e.g., 4.20/5) are structured prioritisation judgements — NOT objectively measured probabilities of success or proven causal impact.",
     "rubric_doc": "docs/opportunity_scoring_rubric.md"
   },
   "scoring_rubric": {
     "F": {
-      "name": "Frequency (programmatic, precision-adjusted LLM share: hits × precision / n_llm)",
+      "name": "Frequency (programmatic, precision-adjusted full-corpus LLM share: hits × precision / n_llm)",
       "method": "programmatic",
       "levels": {
-        "5": ">=20.0% precision-adjusted LLM share (currently n=20; scales automatically to n=954).",
-        "4": "15.0%–19.9% precision-adjusted LLM share.",
-        "3": "10.0%–14.9% precision-adjusted LLM share.",
-        "2": "5.0%–9.9% precision-adjusted LLM share.",
-        "1": "<5.0% precision-adjusted LLM share."
+        "5": ">=2.5% precision-adjusted share of analytical-ready corpus (n=954; paywall/usability excluded from opportunities).",
+        "4": "2.0%–2.49% precision-adjusted share of n=954.",
+        "3": "1.5%–1.99% precision-adjusted share of n=954.",
+        "2": "1.0%–1.49% precision-adjusted share of n=954.",
+        "1": "<1.0% precision-adjusted share of n=954."
       }
     },
     "S": {
@@ -62,7 +62,7 @@
       "method": "structured_pm_judgement",
       "levels": {
         "5": "Multi-source public evidence + India-specific proof + primary interviews/behavioral data (reserved — none qualify yet).",
-        "4": "Corroborated across all 3 pools (n=982, n=20 Groq v2, n=30 curated) with >=4 curated reads or >=20 clean hits.",
+        "4": "Corroborated across all 3 pools (n=954 Groq v2.0-prompt LLM, n=982 keyword, n=30 curated) with >=4 curated reads or >=20 clean hits.",
         "3": "Moderate qualitative clarity (2-3 curated reads) OR notable positive counter-evidence / thin clean hit count.",
         "2": "Weak/ambiguous evidence (mostly feature requests or <2 curated reads; no delay proof).",
         "1": "Anecdotal single mention or unverified assumption."
@@ -70,9 +70,10 @@
     }
   },
   "cleaning_note": "Generic timer/billing/expiry words removed from coordination regex; all records tagged paywall_limits are strictly excluded from coordination counts.",
-  "frequency_scoring_rule": "Precision-adjusted Groq v2.0 LLM share (hits × measured_precision / n_llm): >=20%: F=5 | >=15%: F=4 | >=10%: F=3 | >=5%: F=2 | <5%: F=1",
+  "frequency_scoring_rule": "Precision-adjusted full-corpus Groq v2.0-prompt LLM share (hits × measured_precision / n_llm): >=2.5%: F=5 | >=2.0%: F=4 | >=1.5%: F=3 | >=1.0%: F=2 | <1.0%: F=1",
+  "llm_extraction_source": "data/validated/groq_extracted_v3.csv (n=954 analytical-ready; 3 Groq models stamped per row)",
   "denominator_corpus": 982,
-  "denominator_groq_v2": 20,
+  "denominator_groq_v2": 954,
   "denominator_curated": 30,
   "paywall_unique_ids_total": 263,
   "sensitivity_analysis": {
@@ -87,15 +88,252 @@
           "C": 0.2,
           "E": 0.15
         },
+        "top_1_id": "OPP4",
+        "top_1_name": "Payment recording gaps (external / partial / bundled)",
+        "top_1_score": 4.2,
+        "ranking": [
+          {
+            "opportunity_id": "OPP4",
+            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+            "theme_key": "payment_recording",
+            "score": 4.2,
+            "human_verified_hits": 5,
+            "constraint_status": "Compliant",
+            "rank": 1
+          },
+          {
+            "opportunity_id": "OPP1",
+            "potential_opportunity": "Trust in balance accuracy & reconciliation",
+            "theme_key": "trust_accuracy",
+            "score": 4.05,
+            "human_verified_hits": 4,
+            "constraint_status": "Compliant",
+            "rank": 2
+          },
+          {
+            "opportunity_id": "OPP3",
+            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
+            "theme_key": "settlement_responsibility",
+            "score": 3.65,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant",
+            "rank": 3
+          },
+          {
+            "opportunity_id": "OPP2",
+            "potential_opportunity": "Balance clarity & 'your share' label confusion",
+            "theme_key": "balance_clarity",
+            "score": 3.6,
+            "human_verified_hits": 6,
+            "constraint_status": "Compliant",
+            "rank": 4
+          },
+          {
+            "opportunity_id": "OPP5",
+            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
+            "theme_key": "coordination",
+            "score": 3.45,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant (no auto-nudges)",
+            "rank": 5
+          },
+          {
+            "opportunity_id": "OPP6",
+            "potential_opportunity": "Expense splitting fairness & entry complexity",
+            "theme_key": "expense_splitting",
+            "score": 3.4,
+            "human_verified_hits": 3,
+            "constraint_status": "Compliant",
+            "rank": 6
+          },
+          {
+            "opportunity_id": "OPP7",
+            "potential_opportunity": "Native UPI / in-app payment integration",
+            "theme_key": "payment_friction",
+            "score": 2.45,
+            "human_verified_hits": 1,
+            "constraint_status": "Restricted / Out of Scope",
+            "rank": 7
+          }
+        ]
+      },
+      {
+        "id": "equal",
+        "label": "Equal Weights",
+        "weights": {
+          "F": 0.2,
+          "S": 0.2,
+          "M": 0.2,
+          "C": 0.2,
+          "E": 0.2
+        },
+        "top_1_id": "OPP4",
+        "top_1_name": "Payment recording gaps (external / partial / bundled)",
+        "top_1_score": 4.2,
+        "ranking": [
+          {
+            "opportunity_id": "OPP4",
+            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+            "theme_key": "payment_recording",
+            "score": 4.2,
+            "human_verified_hits": 5,
+            "constraint_status": "Compliant",
+            "rank": 1
+          },
+          {
+            "opportunity_id": "OPP1",
+            "potential_opportunity": "Trust in balance accuracy & reconciliation",
+            "theme_key": "trust_accuracy",
+            "score": 4.0,
+            "human_verified_hits": 4,
+            "constraint_status": "Compliant",
+            "rank": 2
+          },
+          {
+            "opportunity_id": "OPP2",
+            "potential_opportunity": "Balance clarity & 'your share' label confusion",
+            "theme_key": "balance_clarity",
+            "score": 3.6,
+            "human_verified_hits": 6,
+            "constraint_status": "Compliant",
+            "rank": 3
+          },
+          {
+            "opportunity_id": "OPP3",
+            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
+            "theme_key": "settlement_responsibility",
+            "score": 3.6,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant",
+            "rank": 4
+          },
+          {
+            "opportunity_id": "OPP6",
+            "potential_opportunity": "Expense splitting fairness & entry complexity",
+            "theme_key": "expense_splitting",
+            "score": 3.4,
+            "human_verified_hits": 3,
+            "constraint_status": "Compliant",
+            "rank": 5
+          },
+          {
+            "opportunity_id": "OPP5",
+            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
+            "theme_key": "coordination",
+            "score": 3.4,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant (no auto-nudges)",
+            "rank": 6
+          },
+          {
+            "opportunity_id": "OPP7",
+            "potential_opportunity": "Native UPI / in-app payment integration",
+            "theme_key": "payment_friction",
+            "score": 2.4,
+            "human_verified_hits": 1,
+            "constraint_status": "Restricted / Out of Scope",
+            "rank": 7
+          }
+        ]
+      },
+      {
+        "id": "freq_heavy",
+        "label": "Frequency-Heavy",
+        "weights": {
+          "F": 0.5,
+          "S": 0.15,
+          "M": 0.15,
+          "C": 0.1,
+          "E": 0.1
+        },
+        "top_1_id": "OPP4",
+        "top_1_name": "Payment recording gaps (external / partial / bundled)",
+        "top_1_score": 4.5,
+        "ranking": [
+          {
+            "opportunity_id": "OPP4",
+            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+            "theme_key": "payment_recording",
+            "score": 4.5,
+            "human_verified_hits": 5,
+            "constraint_status": "Compliant",
+            "rank": 1
+          },
+          {
+            "opportunity_id": "OPP6",
+            "potential_opportunity": "Expense splitting fairness & entry complexity",
+            "theme_key": "expense_splitting",
+            "score": 3.6,
+            "human_verified_hits": 3,
+            "constraint_status": "Compliant",
+            "rank": 2
+          },
+          {
+            "opportunity_id": "OPP5",
+            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
+            "theme_key": "coordination",
+            "score": 3.3,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant (no auto-nudges)",
+            "rank": 3
+          },
+          {
+            "opportunity_id": "OPP3",
+            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
+            "theme_key": "settlement_responsibility",
+            "score": 3.0,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant",
+            "rank": 4
+          },
+          {
+            "opportunity_id": "OPP1",
+            "potential_opportunity": "Trust in balance accuracy & reconciliation",
+            "theme_key": "trust_accuracy",
+            "score": 2.9,
+            "human_verified_hits": 4,
+            "constraint_status": "Compliant",
+            "rank": 5
+          },
+          {
+            "opportunity_id": "OPP7",
+            "potential_opportunity": "Native UPI / in-app payment integration",
+            "theme_key": "payment_friction",
+            "score": 2.7,
+            "human_verified_hits": 1,
+            "constraint_status": "Restricted / Out of Scope",
+            "rank": 6
+          },
+          {
+            "opportunity_id": "OPP2",
+            "potential_opportunity": "Balance clarity & 'your share' label confusion",
+            "theme_key": "balance_clarity",
+            "score": 2.6,
+            "human_verified_hits": 6,
+            "constraint_status": "Compliant",
+            "rank": 7
+          }
+        ]
+      },
+      {
+        "id": "evidence_first",
+        "label": "Evidence-First",
+        "weights": {
+          "F": 0.1,
+          "S": 0.15,
+          "M": 0.15,
+          "C": 0.2,
+          "E": 0.4
+        },
         "top_1_id": "OPP1",
         "top_1_name": "Trust in balance accuracy & reconciliation",
-        "top_1_score": 4.45,
+        "top_1_score": 4.2,
         "ranking": [
           {
             "opportunity_id": "OPP1",
             "potential_opportunity": "Trust in balance accuracy & reconciliation",
             "theme_key": "trust_accuracy",
-            "score": 4.45,
+            "score": 4.2,
             "human_verified_hits": 4,
             "constraint_status": "Compliant",
             "rank": 1
@@ -104,7 +342,165 @@
             "opportunity_id": "OPP4",
             "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
             "theme_key": "payment_recording",
-            "score": 4.0,
+            "score": 4.1,
+            "human_verified_hits": 5,
+            "constraint_status": "Compliant",
+            "rank": 2
+          },
+          {
+            "opportunity_id": "OPP2",
+            "potential_opportunity": "Balance clarity & 'your share' label confusion",
+            "theme_key": "balance_clarity",
+            "score": 3.9,
+            "human_verified_hits": 6,
+            "constraint_status": "Compliant",
+            "rank": 3
+          },
+          {
+            "opportunity_id": "OPP3",
+            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
+            "theme_key": "settlement_responsibility",
+            "score": 3.6,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant",
+            "rank": 4
+          },
+          {
+            "opportunity_id": "OPP6",
+            "potential_opportunity": "Expense splitting fairness & entry complexity",
+            "theme_key": "expense_splitting",
+            "score": 3.3,
+            "human_verified_hits": 3,
+            "constraint_status": "Compliant",
+            "rank": 5
+          },
+          {
+            "opportunity_id": "OPP5",
+            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
+            "theme_key": "coordination",
+            "score": 3.3,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant (no auto-nudges)",
+            "rank": 6
+          },
+          {
+            "opportunity_id": "OPP7",
+            "potential_opportunity": "Native UPI / in-app payment integration",
+            "theme_key": "payment_friction",
+            "score": 2.2,
+            "human_verified_hits": 1,
+            "constraint_status": "Restricted / Out of Scope",
+            "rank": 7
+          }
+        ]
+      },
+      {
+        "id": "controllability_first",
+        "label": "Strict Controllability",
+        "weights": {
+          "F": 0.1,
+          "S": 0.15,
+          "M": 0.2,
+          "C": 0.45,
+          "E": 0.1
+        },
+        "top_1_id": "OPP1",
+        "top_1_name": "Trust in balance accuracy & reconciliation",
+        "top_1_score": 4.5,
+        "ranking": [
+          {
+            "opportunity_id": "OPP1",
+            "potential_opportunity": "Trust in balance accuracy & reconciliation",
+            "theme_key": "trust_accuracy",
+            "score": 4.5,
+            "human_verified_hits": 4,
+            "constraint_status": "Compliant",
+            "rank": 1
+          },
+          {
+            "opportunity_id": "OPP2",
+            "potential_opportunity": "Balance clarity & 'your share' label confusion",
+            "theme_key": "balance_clarity",
+            "score": 4.15,
+            "human_verified_hits": 6,
+            "constraint_status": "Compliant",
+            "rank": 2
+          },
+          {
+            "opportunity_id": "OPP3",
+            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
+            "theme_key": "settlement_responsibility",
+            "score": 4.15,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant",
+            "rank": 3
+          },
+          {
+            "opportunity_id": "OPP4",
+            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+            "theme_key": "payment_recording",
+            "score": 4.1,
+            "human_verified_hits": 5,
+            "constraint_status": "Compliant",
+            "rank": 4
+          },
+          {
+            "opportunity_id": "OPP6",
+            "potential_opportunity": "Expense splitting fairness & entry complexity",
+            "theme_key": "expense_splitting",
+            "score": 3.55,
+            "human_verified_hits": 3,
+            "constraint_status": "Compliant",
+            "rank": 5
+          },
+          {
+            "opportunity_id": "OPP5",
+            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
+            "theme_key": "coordination",
+            "score": 3.35,
+            "human_verified_hits": 2,
+            "constraint_status": "Compliant (no auto-nudges)",
+            "rank": 6
+          },
+          {
+            "opportunity_id": "OPP7",
+            "potential_opportunity": "Native UPI / in-app payment integration",
+            "theme_key": "payment_friction",
+            "score": 2.0,
+            "human_verified_hits": 1,
+            "constraint_status": "Restricted / Out of Scope",
+            "rank": 7
+          }
+        ]
+      },
+      {
+        "id": "impact_first",
+        "label": "Impact / Metric-First",
+        "weights": {
+          "F": 0.1,
+          "S": 0.35,
+          "M": 0.4,
+          "C": 0.1,
+          "E": 0.05
+        },
+        "top_1_id": "OPP1",
+        "top_1_name": "Trust in balance accuracy & reconciliation",
+        "top_1_score": 4.55,
+        "ranking": [
+          {
+            "opportunity_id": "OPP1",
+            "potential_opportunity": "Trust in balance accuracy & reconciliation",
+            "theme_key": "trust_accuracy",
+            "score": 4.55,
+            "human_verified_hits": 4,
+            "constraint_status": "Compliant",
+            "rank": 1
+          },
+          {
+            "opportunity_id": "OPP4",
+            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
+            "theme_key": "payment_recording",
+            "score": 4.1,
             "human_verified_hits": 5,
             "constraint_status": "Compliant",
             "rank": 2
@@ -131,7 +527,7 @@
             "opportunity_id": "OPP5",
             "potential_opportunity": "Coordination & social awkwardness (non-automated)",
             "theme_key": "coordination",
-            "score": 3.25,
+            "score": 3.75,
             "human_verified_hits": 2,
             "constraint_status": "Compliant (no auto-nudges)",
             "rank": 5
@@ -140,86 +536,7 @@
             "opportunity_id": "OPP6",
             "potential_opportunity": "Expense splitting fairness & entry complexity",
             "theme_key": "expense_splitting",
-            "score": 3.0,
-            "human_verified_hits": 3,
-            "constraint_status": "Compliant",
-            "rank": 6
-          },
-          {
-            "opportunity_id": "OPP7",
-            "potential_opportunity": "Native UPI / in-app payment integration",
-            "theme_key": "payment_friction",
-            "score": 2.25,
-            "human_verified_hits": 1,
-            "constraint_status": "Restricted / Out of Scope",
-            "rank": 7
-          }
-        ]
-      },
-      {
-        "id": "equal",
-        "label": "Equal Weights",
-        "weights": {
-          "F": 0.2,
-          "S": 0.2,
-          "M": 0.2,
-          "C": 0.2,
-          "E": 0.2
-        },
-        "top_1_id": "OPP1",
-        "top_1_name": "Trust in balance accuracy & reconciliation",
-        "top_1_score": 4.4,
-        "ranking": [
-          {
-            "opportunity_id": "OPP1",
-            "potential_opportunity": "Trust in balance accuracy & reconciliation",
-            "theme_key": "trust_accuracy",
-            "score": 4.4,
-            "human_verified_hits": 4,
-            "constraint_status": "Compliant",
-            "rank": 1
-          },
-          {
-            "opportunity_id": "OPP4",
-            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-            "theme_key": "payment_recording",
-            "score": 4.0,
-            "human_verified_hits": 5,
-            "constraint_status": "Compliant",
-            "rank": 2
-          },
-          {
-            "opportunity_id": "OPP2",
-            "potential_opportunity": "Balance clarity & 'your share' label confusion",
-            "theme_key": "balance_clarity",
-            "score": 3.8,
-            "human_verified_hits": 6,
-            "constraint_status": "Compliant",
-            "rank": 3
-          },
-          {
-            "opportunity_id": "OPP3",
-            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
-            "theme_key": "settlement_responsibility",
-            "score": 3.8,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant",
-            "rank": 4
-          },
-          {
-            "opportunity_id": "OPP5",
-            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
-            "theme_key": "coordination",
             "score": 3.2,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant (no auto-nudges)",
-            "rank": 5
-          },
-          {
-            "opportunity_id": "OPP6",
-            "potential_opportunity": "Expense splitting fairness & entry complexity",
-            "theme_key": "expense_splitting",
-            "score": 3.0,
             "human_verified_hits": 3,
             "constraint_status": "Compliant",
             "rank": 6
@@ -228,323 +545,7 @@
             "opportunity_id": "OPP7",
             "potential_opportunity": "Native UPI / in-app payment integration",
             "theme_key": "payment_friction",
-            "score": 2.2,
-            "human_verified_hits": 1,
-            "constraint_status": "Restricted / Out of Scope",
-            "rank": 7
-          }
-        ]
-      },
-      {
-        "id": "freq_heavy",
-        "label": "Frequency-Heavy",
-        "weights": {
-          "F": 0.5,
-          "S": 0.15,
-          "M": 0.15,
-          "C": 0.1,
-          "E": 0.1
-        },
-        "top_1_id": "OPP4",
-        "top_1_name": "Payment recording gaps (external / partial / bundled)",
-        "top_1_score": 4.0,
-        "ranking": [
-          {
-            "opportunity_id": "OPP4",
-            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-            "theme_key": "payment_recording",
-            "score": 4.0,
-            "human_verified_hits": 5,
-            "constraint_status": "Compliant",
-            "rank": 1
-          },
-          {
-            "opportunity_id": "OPP1",
-            "potential_opportunity": "Trust in balance accuracy & reconciliation",
-            "theme_key": "trust_accuracy",
-            "score": 3.9,
-            "human_verified_hits": 4,
-            "constraint_status": "Compliant",
-            "rank": 2
-          },
-          {
-            "opportunity_id": "OPP3",
-            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
-            "theme_key": "settlement_responsibility",
-            "score": 3.5,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant",
-            "rank": 3
-          },
-          {
-            "opportunity_id": "OPP2",
-            "potential_opportunity": "Balance clarity & 'your share' label confusion",
-            "theme_key": "balance_clarity",
-            "score": 3.1,
-            "human_verified_hits": 6,
-            "constraint_status": "Compliant",
-            "rank": 4
-          },
-          {
-            "opportunity_id": "OPP5",
-            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
-            "theme_key": "coordination",
-            "score": 2.8,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant (no auto-nudges)",
-            "rank": 5
-          },
-          {
-            "opportunity_id": "OPP6",
-            "potential_opportunity": "Expense splitting fairness & entry complexity",
-            "theme_key": "expense_splitting",
-            "score": 2.6,
-            "human_verified_hits": 3,
-            "constraint_status": "Compliant",
-            "rank": 6
-          },
-          {
-            "opportunity_id": "OPP7",
-            "potential_opportunity": "Native UPI / in-app payment integration",
-            "theme_key": "payment_friction",
-            "score": 2.2,
-            "human_verified_hits": 1,
-            "constraint_status": "Restricted / Out of Scope",
-            "rank": 7
-          }
-        ]
-      },
-      {
-        "id": "evidence_first",
-        "label": "Evidence-First",
-        "weights": {
-          "F": 0.1,
-          "S": 0.15,
-          "M": 0.15,
-          "C": 0.2,
-          "E": 0.4
-        },
-        "top_1_id": "OPP1",
-        "top_1_name": "Trust in balance accuracy & reconciliation",
-        "top_1_score": 4.4,
-        "ranking": [
-          {
-            "opportunity_id": "OPP1",
-            "potential_opportunity": "Trust in balance accuracy & reconciliation",
-            "theme_key": "trust_accuracy",
-            "score": 4.4,
-            "human_verified_hits": 4,
-            "constraint_status": "Compliant",
-            "rank": 1
-          },
-          {
-            "opportunity_id": "OPP2",
-            "potential_opportunity": "Balance clarity & 'your share' label confusion",
-            "theme_key": "balance_clarity",
-            "score": 4.0,
-            "human_verified_hits": 6,
-            "constraint_status": "Compliant",
-            "rank": 2
-          },
-          {
-            "opportunity_id": "OPP4",
-            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-            "theme_key": "payment_recording",
-            "score": 4.0,
-            "human_verified_hits": 5,
-            "constraint_status": "Compliant",
-            "rank": 3
-          },
-          {
-            "opportunity_id": "OPP3",
-            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
-            "theme_key": "settlement_responsibility",
-            "score": 3.7,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant",
-            "rank": 4
-          },
-          {
-            "opportunity_id": "OPP5",
-            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
-            "theme_key": "coordination",
-            "score": 3.2,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant (no auto-nudges)",
-            "rank": 5
-          },
-          {
-            "opportunity_id": "OPP6",
-            "potential_opportunity": "Expense splitting fairness & entry complexity",
-            "theme_key": "expense_splitting",
-            "score": 3.1,
-            "human_verified_hits": 3,
-            "constraint_status": "Compliant",
-            "rank": 6
-          },
-          {
-            "opportunity_id": "OPP7",
-            "potential_opportunity": "Native UPI / in-app payment integration",
-            "theme_key": "payment_friction",
-            "score": 2.1,
-            "human_verified_hits": 1,
-            "constraint_status": "Restricted / Out of Scope",
-            "rank": 7
-          }
-        ]
-      },
-      {
-        "id": "controllability_first",
-        "label": "Strict Controllability",
-        "weights": {
-          "F": 0.1,
-          "S": 0.15,
-          "M": 0.2,
-          "C": 0.45,
-          "E": 0.1
-        },
-        "top_1_id": "OPP1",
-        "top_1_name": "Trust in balance accuracy & reconciliation",
-        "top_1_score": 4.7,
-        "ranking": [
-          {
-            "opportunity_id": "OPP1",
-            "potential_opportunity": "Trust in balance accuracy & reconciliation",
-            "theme_key": "trust_accuracy",
-            "score": 4.7,
-            "human_verified_hits": 4,
-            "constraint_status": "Compliant",
-            "rank": 1
-          },
-          {
-            "opportunity_id": "OPP2",
-            "potential_opportunity": "Balance clarity & 'your share' label confusion",
-            "theme_key": "balance_clarity",
-            "score": 4.25,
-            "human_verified_hits": 6,
-            "constraint_status": "Compliant",
-            "rank": 2
-          },
-          {
-            "opportunity_id": "OPP3",
-            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
-            "theme_key": "settlement_responsibility",
-            "score": 4.25,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant",
-            "rank": 3
-          },
-          {
-            "opportunity_id": "OPP4",
-            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-            "theme_key": "payment_recording",
-            "score": 4.0,
-            "human_verified_hits": 5,
-            "constraint_status": "Compliant",
-            "rank": 4
-          },
-          {
-            "opportunity_id": "OPP6",
-            "potential_opportunity": "Expense splitting fairness & entry complexity",
-            "theme_key": "expense_splitting",
-            "score": 3.35,
-            "human_verified_hits": 3,
-            "constraint_status": "Compliant",
-            "rank": 5
-          },
-          {
-            "opportunity_id": "OPP5",
-            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
-            "theme_key": "coordination",
-            "score": 3.25,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant (no auto-nudges)",
-            "rank": 6
-          },
-          {
-            "opportunity_id": "OPP7",
-            "potential_opportunity": "Native UPI / in-app payment integration",
-            "theme_key": "payment_friction",
-            "score": 1.9,
-            "human_verified_hits": 1,
-            "constraint_status": "Restricted / Out of Scope",
-            "rank": 7
-          }
-        ]
-      },
-      {
-        "id": "impact_first",
-        "label": "Impact / Metric-First",
-        "weights": {
-          "F": 0.1,
-          "S": 0.35,
-          "M": 0.4,
-          "C": 0.1,
-          "E": 0.05
-        },
-        "top_1_id": "OPP1",
-        "top_1_name": "Trust in balance accuracy & reconciliation",
-        "top_1_score": 4.75,
-        "ranking": [
-          {
-            "opportunity_id": "OPP1",
-            "potential_opportunity": "Trust in balance accuracy & reconciliation",
-            "theme_key": "trust_accuracy",
-            "score": 4.75,
-            "human_verified_hits": 4,
-            "constraint_status": "Compliant",
-            "rank": 1
-          },
-          {
-            "opportunity_id": "OPP4",
-            "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-            "theme_key": "payment_recording",
-            "score": 4.0,
-            "human_verified_hits": 5,
-            "constraint_status": "Compliant",
-            "rank": 2
-          },
-          {
-            "opportunity_id": "OPP3",
-            "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
-            "theme_key": "settlement_responsibility",
-            "score": 3.95,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant",
-            "rank": 3
-          },
-          {
-            "opportunity_id": "OPP2",
-            "potential_opportunity": "Balance clarity & 'your share' label confusion",
-            "theme_key": "balance_clarity",
-            "score": 3.9,
-            "human_verified_hits": 6,
-            "constraint_status": "Compliant",
-            "rank": 4
-          },
-          {
-            "opportunity_id": "OPP5",
-            "potential_opportunity": "Coordination & social awkwardness (non-automated)",
-            "theme_key": "coordination",
-            "score": 3.65,
-            "human_verified_hits": 2,
-            "constraint_status": "Compliant (no auto-nudges)",
-            "rank": 5
-          },
-          {
-            "opportunity_id": "OPP6",
-            "potential_opportunity": "Expense splitting fairness & entry complexity",
-            "theme_key": "expense_splitting",
-            "score": 3.0,
-            "human_verified_hits": 3,
-            "constraint_status": "Compliant",
-            "rank": 6
-          },
-          {
-            "opportunity_id": "OPP7",
-            "potential_opportunity": "Native UPI / in-app payment integration",
-            "theme_key": "payment_friction",
-            "score": 2.65,
+            "score": 2.75,
             "human_verified_hits": 1,
             "constraint_status": "Restricted / Out of Scope",
             "rank": 7
@@ -554,33 +555,33 @@
     ],
     "stability": [
       {
-        "opportunity_id": "OPP1",
-        "potential_opportunity": "Trust in balance accuracy & reconciliation",
-        "min_rank": 1,
-        "max_rank": 2,
-        "rank_spread": 1,
-        "ranks_by_scenario": {
-          "default": 1,
-          "equal": 1,
-          "freq_heavy": 2,
-          "evidence_first": 1,
-          "controllability_first": 1,
-          "impact_first": 1
-        }
-      },
-      {
         "opportunity_id": "OPP4",
         "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
         "min_rank": 1,
         "max_rank": 4,
         "rank_spread": 3,
         "ranks_by_scenario": {
-          "default": 2,
-          "equal": 2,
+          "default": 1,
+          "equal": 1,
           "freq_heavy": 1,
-          "evidence_first": 3,
+          "evidence_first": 2,
           "controllability_first": 4,
           "impact_first": 2
+        }
+      },
+      {
+        "opportunity_id": "OPP1",
+        "potential_opportunity": "Trust in balance accuracy & reconciliation",
+        "min_rank": 1,
+        "max_rank": 5,
+        "rank_spread": 4,
+        "ranks_by_scenario": {
+          "default": 2,
+          "equal": 2,
+          "freq_heavy": 5,
+          "evidence_first": 1,
+          "controllability_first": 1,
+          "impact_first": 1
         }
       },
       {
@@ -592,7 +593,7 @@
         "ranks_by_scenario": {
           "default": 3,
           "equal": 4,
-          "freq_heavy": 3,
+          "freq_heavy": 4,
           "evidence_first": 4,
           "controllability_first": 3,
           "impact_first": 3
@@ -602,13 +603,13 @@
         "opportunity_id": "OPP2",
         "potential_opportunity": "Balance clarity & 'your share' label confusion",
         "min_rank": 2,
-        "max_rank": 4,
-        "rank_spread": 2,
+        "max_rank": 7,
+        "rank_spread": 5,
         "ranks_by_scenario": {
           "default": 4,
           "equal": 3,
-          "freq_heavy": 4,
-          "evidence_first": 2,
+          "freq_heavy": 7,
+          "evidence_first": 3,
           "controllability_first": 2,
           "impact_first": 4
         }
@@ -616,14 +617,14 @@
       {
         "opportunity_id": "OPP5",
         "potential_opportunity": "Coordination & social awkwardness (non-automated)",
-        "min_rank": 5,
+        "min_rank": 3,
         "max_rank": 6,
-        "rank_spread": 1,
+        "rank_spread": 3,
         "ranks_by_scenario": {
           "default": 5,
-          "equal": 5,
-          "freq_heavy": 5,
-          "evidence_first": 5,
+          "equal": 6,
+          "freq_heavy": 3,
+          "evidence_first": 6,
           "controllability_first": 6,
           "impact_first": 5
         }
@@ -631,14 +632,14 @@
       {
         "opportunity_id": "OPP6",
         "potential_opportunity": "Expense splitting fairness & entry complexity",
-        "min_rank": 5,
+        "min_rank": 2,
         "max_rank": 6,
-        "rank_spread": 1,
+        "rank_spread": 4,
         "ranks_by_scenario": {
           "default": 6,
-          "equal": 6,
-          "freq_heavy": 6,
-          "evidence_first": 6,
+          "equal": 5,
+          "freq_heavy": 2,
+          "evidence_first": 5,
           "controllability_first": 5,
           "impact_first": 6
         }
@@ -646,13 +647,13 @@
       {
         "opportunity_id": "OPP7",
         "potential_opportunity": "Native UPI / in-app payment integration",
-        "min_rank": 7,
+        "min_rank": 6,
         "max_rank": 7,
-        "rank_spread": 0,
+        "rank_spread": 1,
         "ranks_by_scenario": {
           "default": 7,
           "equal": 7,
-          "freq_heavy": 7,
+          "freq_heavy": 6,
           "evidence_first": 7,
           "controllability_first": 7,
           "impact_first": 7
@@ -665,217 +666,822 @@
       "OPP4"
     ],
     "score_perturbation_oat": {
-      "total_tests": 64,
-      "top_1_changes_count": 0,
-      "top_1_changes": false,
-      "flips": []
-    },
-    "score_perturbation_pairwise": {
-      "total_tests": 140,
-      "top_1_changes_count": 7,
+      "total_tests": 61,
+      "top_1_changes_count": 5,
       "top_1_changes": true,
       "flips": [
         {
-          "change": "OPP1 F -1 (3->2) AND OPP4 M +1 (4->5)",
-          "new_top_1_id": "OPP4",
-          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
-          "new_top_1_score": 4.25,
-          "old_top_1_new_score": 4.25
+          "change": "OPP4 F: 5->4 (-1)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
         },
         {
-          "change": "OPP1 S -1 (5->4) AND OPP4 M +1 (4->5)",
-          "new_top_1_id": "OPP4",
-          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
-          "new_top_1_score": 4.25,
-          "old_top_1_new_score": 4.25
+          "change": "OPP4 S: 4->3 (-1)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
         },
         {
-          "change": "OPP1 M -1 (5->4) AND OPP4 F +1 (4->5)",
-          "new_top_1_id": "OPP4",
-          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
+          "change": "OPP4 M: 4->3 (-1)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 C: 4->3 (-1)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP1 F: 1->2 (+1)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.25,
+          "old_top_1_new_score": 4.2
+        }
+      ]
+    },
+    "score_perturbation_pairwise": {
+      "total_tests": 125,
+      "top_1_changes_count": 102,
+      "top_1_changes": true,
+      "flips": [
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP1 F +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.25,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP1 E +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
           "new_top_1_score": 4.2,
-          "old_top_1_new_score": 4.2
+          "old_top_1_new_score": 4.0
         },
         {
-          "change": "OPP1 M -1 (5->4) AND OPP4 S +1 (4->5)",
-          "new_top_1_id": "OPP4",
-          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
-          "new_top_1_score": 4.2,
-          "old_top_1_new_score": 4.2
+          "change": "OPP4 F -1 (5->4) AND OPP3 F +1 (2->3)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
         },
         {
-          "change": "OPP1 M -1 (5->4) AND OPP4 M +1 (4->5)",
-          "new_top_1_id": "OPP4",
-          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
+          "change": "OPP4 F -1 (5->4) AND OPP3 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP3 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP3 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP2 F +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP2 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP2 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP2 E +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP5 F +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP5 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP5 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP5 C +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP5 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP6 F +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP6 S +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP6 M +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP6 C +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP6 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP7 F +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP7 S +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP7 M +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP7 C +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 F -1 (5->4) AND OPP7 E +1 (2->3)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP1 F +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
           "new_top_1_score": 4.25,
-          "old_top_1_new_score": 4.2
+          "old_top_1_new_score": 4.0
         },
         {
-          "change": "OPP1 M -1 (5->4) AND OPP4 C +1 (4->5)",
-          "new_top_1_id": "OPP4",
-          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
+          "change": "OPP4 S -1 (4->3) AND OPP1 E +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
           "new_top_1_score": 4.2,
-          "old_top_1_new_score": 4.2
+          "old_top_1_new_score": 4.0
         },
         {
-          "change": "OPP1 C -1 (5->4) AND OPP4 M +1 (4->5)",
-          "new_top_1_id": "OPP4",
-          "new_top_1_name": "Payment recording gaps (external / partial / bundled)",
+          "change": "OPP4 S -1 (4->3) AND OPP3 F +1 (2->3)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP3 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP3 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP3 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP2 F +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP2 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP2 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP2 E +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP5 F +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP5 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP5 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP5 C +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP5 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP6 F +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP6 S +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP6 M +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP6 C +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP6 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP7 F +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP7 S +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP7 M +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP7 C +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 S -1 (4->3) AND OPP7 E +1 (2->3)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP1 F +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
           "new_top_1_score": 4.25,
-          "old_top_1_new_score": 4.25
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP1 E +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.2,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP3 F +1 (2->3)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP3 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP3 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP3 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP2 F +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP2 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP2 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP2 E +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP5 F +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP5 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP5 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP5 C +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP5 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP6 F +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP6 S +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP6 M +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP6 C +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP6 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP7 F +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP7 S +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP7 M +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP7 C +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 M -1 (4->3) AND OPP7 E +1 (2->3)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 3.95
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP1 F +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.25,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP1 E +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.2,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP3 F +1 (2->3)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP3 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP3 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP3 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP2 F +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP2 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP2 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP2 E +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP5 F +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP5 S +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP5 M +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP5 C +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP5 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP6 F +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP6 S +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP6 M +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP6 C +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP6 E +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP7 F +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP7 S +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP7 M +1 (3->4)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP7 C +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 C -1 (4->3) AND OPP7 E +1 (2->3)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.05,
+          "old_top_1_new_score": 4.0
+        },
+        {
+          "change": "OPP4 E -1 (4->3) AND OPP1 F +1 (1->2)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.25,
+          "old_top_1_new_score": 4.05
+        },
+        {
+          "change": "OPP4 E -1 (4->3) AND OPP1 E +1 (4->5)",
+          "new_top_1_id": "OPP1",
+          "new_top_1_name": "Trust in balance accuracy & reconciliation",
+          "new_top_1_score": 4.2,
+          "old_top_1_new_score": 4.05
         }
       ]
     },
     "score_ranges_all_pm1": [
       {
-        "opportunity_id": "OPP1",
-        "potential_opportunity": "Trust in balance accuracy & reconciliation",
-        "base_score": 4.45,
-        "all_minus_1_score": 3.45,
-        "all_plus_1_score": 4.8
-      },
-      {
         "opportunity_id": "OPP4",
         "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
-        "base_score": 4.0,
-        "all_minus_1_score": 3.0,
+        "base_score": 4.2,
+        "all_minus_1_score": 3.2,
         "all_plus_1_score": 5.0
+      },
+      {
+        "opportunity_id": "OPP1",
+        "potential_opportunity": "Trust in balance accuracy & reconciliation",
+        "base_score": 4.05,
+        "all_minus_1_score": 3.25,
+        "all_plus_1_score": 4.4
       },
       {
         "opportunity_id": "OPP3",
         "potential_opportunity": "Settlement responsibility confusion (H6 / Simplify Debts)",
-        "base_score": 3.85,
-        "all_minus_1_score": 2.85,
-        "all_plus_1_score": 4.65
+        "base_score": 3.65,
+        "all_minus_1_score": 2.65,
+        "all_plus_1_score": 4.45
       },
       {
         "opportunity_id": "OPP2",
         "potential_opportunity": "Balance clarity & 'your share' label confusion",
-        "base_score": 3.8,
+        "base_score": 3.6,
         "all_minus_1_score": 2.8,
-        "all_plus_1_score": 4.6
+        "all_plus_1_score": 4.4
       },
       {
         "opportunity_id": "OPP5",
         "potential_opportunity": "Coordination & social awkwardness (non-automated)",
-        "base_score": 3.25,
-        "all_minus_1_score": 2.25,
-        "all_plus_1_score": 4.25
+        "base_score": 3.45,
+        "all_minus_1_score": 2.45,
+        "all_plus_1_score": 4.45
       },
       {
         "opportunity_id": "OPP6",
         "potential_opportunity": "Expense splitting fairness & entry complexity",
-        "base_score": 3.0,
-        "all_minus_1_score": 2.0,
-        "all_plus_1_score": 4.0
+        "base_score": 3.4,
+        "all_minus_1_score": 2.4,
+        "all_plus_1_score": 4.4
       },
       {
         "opportunity_id": "OPP7",
         "potential_opportunity": "Native UPI / in-app payment integration",
-        "base_score": 2.25,
-        "all_minus_1_score": 1.45,
-        "all_plus_1_score": 3.25
+        "base_score": 2.45,
+        "all_minus_1_score": 1.65,
+        "all_plus_1_score": 3.45
       }
     ],
-    "plain_verdict": "Does #1 (OPP1) change? YES under weight changes (5/6 keep OPP1 #1; flipped by: Frequency-Heavy -> OPP4 (4.00/5)); NO under single-score ±1 changes (0/64 OAT tests flip #1); YES under pairwise ±1 judgement shifts (7/140 combinations flip #1, e.g., OPP1 M -1 & OPP4 M +1 -> OPP4 wins 4.25 vs 4.20)."
+    "plain_verdict": "Does #1 (OPP4) change? YES under weight changes (3/6 keep OPP4 #1; flipped by: Evidence-First -> OPP1 (4.20/5), Strict Controllability -> OPP1 (4.50/5), Impact / Metric-First -> OPP1 (4.55/5)); YES under single-score ±1 changes (5/61 OAT tests flip #1, e.g., OPP4 F: 5->4 (-1) -> OPP1); YES under pairwise ±1 judgement shifts (102/125 combinations flip #1, e.g., OPP4 F -1 (5->4) AND OPP1 F +1 (1->2) -> OPP1 wins 4.25 vs 4.00)."
   },
   "opportunities": [
-    {
-      "opportunity_id": "OPP1",
-      "potential_opportunity": "Trust in balance accuracy & reconciliation",
-      "theme_key": "trust_accuracy",
-      "keyword_clean_unique_ids": 26,
-      "keyword_denominator": 982,
-      "keyword_pct": 2.6,
-      "groq_v2_ai_hits": 4,
-      "groq_v2_denominator": 20,
-      "groq_v2_pct": 20.0,
-      "groq_v2_measured_precision": 0.5,
-      "groq_v2_adjusted_hits": 2.0,
-      "groq_v2_adjusted_pct": 10.0,
-      "human_verified_hits": 4,
-      "human_verified_denominator": 30,
-      "human_verified_pct": 13.3,
-      "human_india_count": 1,
-      "severity_high": 3,
-      "severity_medium": 1,
-      "severity_low": 0,
-      "metric_relevance": "High (direct blocker before paying)",
-      "controllability": "High — explainable audit trail & math breakdown",
-      "constraint_status": "Compliant",
-      "F": 3,
-      "S": 5,
-      "M": 5,
-      "C": 5,
-      "E": 4,
-      "F_basis": "programmatic_precision_adjusted_llm",
-      "SMCE_basis": "structured_pm_judgement_agent_assisted",
-      "weighted_score_out_of_5": 4.45,
-      "validation_status": "Partially validated (needs primary interviews)",
-      "supporting_ids": "GP0273, AS0082, AS0342, GP0064",
-      "sample_keyword_ids": "AS0082, AS0106, AS0154, AS0246, AS0362, AS0377, AS0386, AS0413, AS0444, AS0505",
-      "rationale": "Users pause or distrust balances when manual math differs (AS0082), totals shift unexpectedly (GP0064), or open editing creates duplicates (AS0342).",
-      "score_justifications": {
-        "F": {
-          "score": 3,
-          "method": "programmatic",
-          "judgement_label": "Programmatic (precision-adjusted LLM count)",
-          "evidence_ids": [
-            "GP0064",
-            "GP0222",
-            "AS0082",
-            "AS0246"
-          ],
-          "reason": "Groq v2.0 raw hits=4/20 (20.0%) × measured per-class precision 50.0% = 2.00/20 (10.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
-        },
-        "S": {
-          "score": 5,
-          "method": "structured_pm_judgement",
-          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
-          "evidence_ids": [
-            "GP0273",
-            "AS0082",
-            "GP0064",
-            "AS0342"
-          ],
-          "reason": "Meets rubric tier 5: 3/4 curated reads (75%) are high-severity (GP0273, AS0082, GP0064) plus 1 medium (AS0342); users explicitly distrust/stop settling when math appears wrong."
-        },
-        "M": {
-          "score": 5,
-          "method": "structured_pm_judgement",
-          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
-          "evidence_ids": [
-            "AS0082",
-            "GP0273",
-            "GP0064"
-          ],
-          "reason": "Judgement 5 (hypothesis): distrusting the displayed total acts as a direct pre-payment gatekeeper — users hesitate to pay until numbers reconcile. Must still validate actual 7-day delay in Part 3 interviews."
-        },
-        "C": {
-          "score": 5,
-          "method": "structured_pm_judgement",
-          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
-          "evidence_ids": [
-            "AS0082",
-            "AS0342",
-            "GP0273"
-          ],
-          "reason": "Rubric tier 5: solvable via read-only math breakdown, edit history, and transparent calculation trace — zero payment, reminder, incentive, or contact changes."
-        },
-        "E": {
-          "score": 4,
-          "method": "structured_pm_judgement",
-          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
-          "evidence_ids": [
-            "GP0273",
-            "AS0082",
-            "GP0064",
-            "AS0342"
-          ],
-          "reason": "Rubric tier 4 (NOT 5): corroborated across all 3 pools (26/982 clean keyword, 4/20 Groq v2, 4/30 curated), including 1 strict-India hit (AS0082). Capped at 4 until primary interviews confirm causal impact."
-        }
-      }
-    },
     {
       "opportunity_id": "OPP4",
       "potential_opportunity": "Payment recording gaps (external / partial / bundled)",
@@ -883,12 +1489,12 @@
       "keyword_clean_unique_ids": 5,
       "keyword_denominator": 982,
       "keyword_pct": 0.5,
-      "groq_v2_ai_hits": 3,
-      "groq_v2_denominator": 20,
-      "groq_v2_pct": 15.0,
+      "groq_v2_ai_hits": 28,
+      "groq_v2_denominator": 954,
+      "groq_v2_pct": 2.94,
       "groq_v2_measured_precision": 1.0,
-      "groq_v2_adjusted_hits": 3.0,
-      "groq_v2_adjusted_pct": 15.0,
+      "groq_v2_adjusted_hits": 28.0,
+      "groq_v2_adjusted_pct": 2.94,
       "human_verified_hits": 5,
       "human_verified_denominator": 30,
       "human_verified_pct": 16.7,
@@ -899,29 +1505,38 @@
       "metric_relevance": "High (paid in real life, open in app)",
       "controllability": "High — pure recording UX, zero money movement",
       "constraint_status": "Compliant",
-      "F": 4,
+      "F": 5,
       "S": 4,
       "M": 4,
       "C": 4,
       "E": 4,
       "F_basis": "programmatic_precision_adjusted_llm",
       "SMCE_basis": "structured_pm_judgement_agent_assisted",
-      "weighted_score_out_of_5": 4.0,
+      "weighted_score_out_of_5": 4.2,
       "validation_status": "Partially validated (needs primary interviews)",
       "supporting_ids": "GP0005, GP0224, GP0265, HN0061, AS0322",
       "sample_keyword_ids": "GP0005, GP0224, HN0038, HN0105, HN0108",
       "rationale": "External UPI/Venmo/cash settlements stay open when Record a payment is hard to find (GP0224) or partial/bundled paybacks lack a clean flow (GP0005, GP0265, HN0061).",
       "score_justifications": {
         "F": {
-          "score": 4,
+          "score": 5,
           "method": "programmatic",
           "judgement_label": "Programmatic (precision-adjusted LLM count)",
           "evidence_ids": [
             "GP0005",
             "GP0224",
-            "HN0061"
+            "HN0061",
+            "GP0111",
+            "GP0200",
+            "GP0267",
+            "GP0297",
+            "AS0027",
+            "AS0028",
+            "AS0132",
+            "AS0322",
+            "AS0376"
           ],
-          "reason": "Groq v2.0 raw hits=3/20 (15.0%) × measured per-class precision 100.0% = 3.00/20 (15.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
+          "reason": "Full-corpus Groq v2.0-prompt raw hits=28/954 (2.94%) × measured per-class precision 100.0% (from frozen n=20 golden set) = 28.00/954 (2.94%). CAVEAT: precision P comes from n=20 (small sample); raw unadjusted count=28."
         },
         "S": {
           "score": 4,
@@ -969,7 +1584,111 @@
             "HN0061",
             "AS0322"
           ],
-          "reason": "Rubric tier 4: 5/30 curated reads and 3/20 Groq v2 hits across Play Store, App Store, and HN; caveat is low keyword hits (5/982) due to phrasing variety."
+          "reason": "Rubric tier 4: #1 in-scope settlement theme in full-corpus LLM (28/954) and 5/30 curated reads across Play Store, App Store, and HN; low keyword hits (5/982) prove regex missed phrasing variety."
+        }
+      }
+    },
+    {
+      "opportunity_id": "OPP1",
+      "potential_opportunity": "Trust in balance accuracy & reconciliation",
+      "theme_key": "trust_accuracy",
+      "keyword_clean_unique_ids": 26,
+      "keyword_denominator": 982,
+      "keyword_pct": 2.6,
+      "groq_v2_ai_hits": 17,
+      "groq_v2_denominator": 954,
+      "groq_v2_pct": 1.78,
+      "groq_v2_measured_precision": 0.5,
+      "groq_v2_adjusted_hits": 8.5,
+      "groq_v2_adjusted_pct": 0.89,
+      "human_verified_hits": 4,
+      "human_verified_denominator": 30,
+      "human_verified_pct": 13.3,
+      "human_india_count": 1,
+      "severity_high": 3,
+      "severity_medium": 1,
+      "severity_low": 0,
+      "metric_relevance": "High (direct blocker before paying)",
+      "controllability": "High — explainable audit trail & math breakdown",
+      "constraint_status": "Compliant",
+      "F": 1,
+      "S": 5,
+      "M": 5,
+      "C": 5,
+      "E": 4,
+      "F_basis": "programmatic_precision_adjusted_llm",
+      "SMCE_basis": "structured_pm_judgement_agent_assisted",
+      "weighted_score_out_of_5": 4.05,
+      "validation_status": "Partially validated (needs primary interviews)",
+      "supporting_ids": "GP0273, AS0082, AS0342, GP0064",
+      "sample_keyword_ids": "AS0082, AS0106, AS0154, AS0246, AS0362, AS0377, AS0386, AS0413, AS0444, AS0505",
+      "rationale": "Users pause or distrust balances when manual math differs (AS0082), totals shift unexpectedly (GP0064), or open editing creates duplicates (AS0342).",
+      "score_justifications": {
+        "F": {
+          "score": 1,
+          "method": "programmatic",
+          "judgement_label": "Programmatic (precision-adjusted LLM count)",
+          "evidence_ids": [
+            "GP0064",
+            "GP0222",
+            "AS0082",
+            "AS0246",
+            "GP0006",
+            "GP0055",
+            "GP0105",
+            "GP0106",
+            "AS0204",
+            "AS0209",
+            "GP0195",
+            "AS0024"
+          ],
+          "reason": "Full-corpus Groq v2.0-prompt raw hits=17/954 (1.78%) × measured per-class precision 50.0% (from frozen n=20 golden set) = 8.50/954 (0.89%). CAVEAT: precision P comes from n=20 (small sample); raw unadjusted count=17."
+        },
+        "S": {
+          "score": 5,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "GP0273",
+            "AS0082",
+            "GP0064",
+            "AS0342"
+          ],
+          "reason": "Meets rubric tier 5: 3/4 curated reads (75%) are high-severity (GP0273, AS0082, GP0064) plus 1 medium (AS0342); users explicitly distrust/stop settling when math appears wrong."
+        },
+        "M": {
+          "score": 5,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "AS0082",
+            "GP0273",
+            "GP0064"
+          ],
+          "reason": "Judgement 5 (hypothesis): distrusting the displayed total acts as a direct pre-payment gatekeeper — users hesitate to pay until numbers reconcile. Must still validate actual 7-day delay in Part 3 interviews."
+        },
+        "C": {
+          "score": 5,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "AS0082",
+            "AS0342",
+            "GP0273"
+          ],
+          "reason": "Rubric tier 5: solvable via read-only math breakdown, edit history, and transparent calculation trace — zero payment, reminder, incentive, or contact changes."
+        },
+        "E": {
+          "score": 4,
+          "method": "structured_pm_judgement",
+          "judgement_label": "JUDGEMENT (agent-assisted PM draft; independent Fellow calibration pending)",
+          "evidence_ids": [
+            "GP0273",
+            "AS0082",
+            "GP0064",
+            "AS0342"
+          ],
+          "reason": "Rubric tier 4 (NOT 5): corroborated across all 3 pools (17/954 LLM, 26/982 clean keyword, 4/30 curated), including 1 strict-India hit (AS0082). Capped at 4 until primary interviews confirm causal impact."
         }
       }
     },
@@ -980,12 +1699,12 @@
       "keyword_clean_unique_ids": 18,
       "keyword_denominator": 982,
       "keyword_pct": 1.8,
-      "groq_v2_ai_hits": 2,
-      "groq_v2_denominator": 20,
-      "groq_v2_pct": 10.0,
+      "groq_v2_ai_hits": 11,
+      "groq_v2_denominator": 954,
+      "groq_v2_pct": 1.15,
       "groq_v2_measured_precision": 1.0,
-      "groq_v2_adjusted_hits": 2.0,
-      "groq_v2_adjusted_pct": 10.0,
+      "groq_v2_adjusted_hits": 11.0,
+      "groq_v2_adjusted_pct": 1.15,
       "human_verified_hits": 2,
       "human_verified_denominator": 30,
       "human_verified_pct": 6.7,
@@ -996,28 +1715,37 @@
       "metric_relevance": "Potentially high (must verify delay link)",
       "controllability": "High — transparent explanation layer, no payments",
       "constraint_status": "Compliant",
-      "F": 3,
+      "F": 2,
       "S": 4,
       "M": 4,
       "C": 5,
       "E": 3,
       "F_basis": "programmatic_precision_adjusted_llm",
       "SMCE_basis": "structured_pm_judgement_agent_assisted",
-      "weighted_score_out_of_5": 3.85,
+      "weighted_score_out_of_5": 3.65,
       "validation_status": "Insufficient evidence — test H6 in Part 3 interviews",
       "supporting_ids": "GP0208, AS0242",
       "sample_keyword_ids": "AS0088, AS0242, AS0308, AS0342, AS0349, AS0380, AS0489, AS0498, GP0140, GP0256",
       "rationale": "Qualitatively clear (GP0208, AS0242, GP0273) alongside positive Simplify Debts praise (AS0308, AS0349). Fewer hits than trust/clarity — test honestly in interviews.",
       "score_justifications": {
         "F": {
-          "score": 3,
+          "score": 2,
           "method": "programmatic",
           "judgement_label": "Programmatic (precision-adjusted LLM count)",
           "evidence_ids": [
             "GP0208",
-            "AS0242"
+            "AS0242",
+            "GP0039",
+            "GP0044",
+            "GP0154",
+            "AS0183",
+            "GP0304",
+            "AS0044",
+            "AS0300",
+            "HN0118",
+            "HN0143"
           ],
-          "reason": "Groq v2.0 raw hits=2/20 (10.0%) × measured per-class precision 100.0% = 2.00/20 (10.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
+          "reason": "Full-corpus Groq v2.0-prompt raw hits=11/954 (1.15%) × measured per-class precision 100.0% (from frozen n=20 golden set) = 11.00/954 (1.15%). CAVEAT: precision P comes from n=20 (small sample); raw unadjusted count=11."
         },
         "S": {
           "score": 4,
@@ -1059,7 +1787,7 @@
             "AS0308",
             "AS0349"
           ],
-          "reason": "Rubric tier 3 (honestly penalized): only 2/30 curated reads, 2/20 Groq v2, 18/982 keyword hits, PLUS positive counter-evidence praising Simplify Debts (AS0308, AS0349)."
+          "reason": "Rubric tier 3 (honestly penalized): only 2/30 curated reads, 11/954 LLM (smallest settlement theme), 18/982 keyword hits, PLUS positive counter-evidence praising Simplify Debts (AS0308, AS0349)."
         }
       }
     },
@@ -1070,12 +1798,12 @@
       "keyword_clean_unique_ids": 14,
       "keyword_denominator": 982,
       "keyword_pct": 1.4,
-      "groq_v2_ai_hits": 3,
-      "groq_v2_denominator": 20,
-      "groq_v2_pct": 15.0,
+      "groq_v2_ai_hits": 24,
+      "groq_v2_denominator": 954,
+      "groq_v2_pct": 2.52,
       "groq_v2_measured_precision": 0.3333,
-      "groq_v2_adjusted_hits": 1.0,
-      "groq_v2_adjusted_pct": 5.0,
+      "groq_v2_adjusted_hits": 8.0,
+      "groq_v2_adjusted_pct": 0.84,
       "human_verified_hits": 6,
       "human_verified_denominator": 30,
       "human_verified_pct": 20.0,
@@ -1086,29 +1814,38 @@
       "metric_relevance": "High (stalls agreement on final number)",
       "controllability": "High — clear UI labels & reconciliation summaries",
       "constraint_status": "Compliant",
-      "F": 2,
+      "F": 1,
       "S": 4,
       "M": 4,
       "C": 5,
       "E": 4,
       "F_basis": "programmatic_precision_adjusted_llm",
       "SMCE_basis": "structured_pm_judgement_agent_assisted",
-      "weighted_score_out_of_5": 3.8,
+      "weighted_score_out_of_5": 3.6,
       "validation_status": "Partially validated (needs primary interviews)",
       "supporting_ids": "AS0246, GP0222, AS0163, AS0350, AS0265, AS0500",
       "sample_keyword_ids": "AS0029, AS0058, AS0106, AS0265, AS0286, AS0317, AS0346, AS0463, GP0068, GP0183",
       "rationale": "Users confuse 'your share' with amount owed (AS0246), want raw spend per member (AS0265, AS0350), and feel Splitwise forces manual tallying (GP0222).",
       "score_justifications": {
         "F": {
-          "score": 2,
+          "score": 1,
           "method": "programmatic",
           "judgement_label": "Programmatic (precision-adjusted LLM count)",
           "evidence_ids": [
             "GP0273",
             "AS0163",
-            "HN0113"
+            "HN0113",
+            "GP0013",
+            "AS0172",
+            "GP0182",
+            "GP0235",
+            "AS0077",
+            "AS0265",
+            "AS0317",
+            "AS0394",
+            "GP0296"
           ],
-          "reason": "Groq v2.0 raw hits=3/20 (15.0%) × measured per-class precision 33.3% = 1.00/20 (5.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
+          "reason": "Full-corpus Groq v2.0-prompt raw hits=24/954 (2.52%) × measured per-class precision 33.3% (from frozen n=20 golden set) = 8.00/954 (0.84%). CAVEAT: precision P comes from n=20 (small sample); raw unadjusted count=24."
         },
         "S": {
           "score": 4,
@@ -1157,7 +1894,7 @@
             "AS0350",
             "AS0500"
           ],
-          "reason": "Rubric tier 4: largest curated theme (6/30), 3/20 Groq v2, 14/982 clean keyword. Caveat: GP0222 is Unknown under strict v2 geo rules (standalone GPay), though historical curated JSON keeps v1 India tag."
+          "reason": "Rubric tier 4: largest curated theme (6/30), 24/954 LLM, 14/982 clean keyword. Caveat: GP0222 is Unknown under strict v2 geo rules (standalone GPay), though historical curated JSON keeps v1 India tag."
         }
       }
     },
@@ -1168,12 +1905,12 @@
       "keyword_clean_unique_ids": 8,
       "keyword_denominator": 982,
       "keyword_pct": 0.8,
-      "groq_v2_ai_hits": 1,
-      "groq_v2_denominator": 20,
-      "groq_v2_pct": 5.0,
+      "groq_v2_ai_hits": 16,
+      "groq_v2_denominator": 954,
+      "groq_v2_pct": 1.68,
       "groq_v2_measured_precision": 1.0,
-      "groq_v2_adjusted_hits": 1.0,
-      "groq_v2_adjusted_pct": 5.0,
+      "groq_v2_adjusted_hits": 16.0,
+      "groq_v2_adjusted_pct": 1.68,
       "human_verified_hits": 2,
       "human_verified_denominator": 30,
       "human_verified_pct": 6.7,
@@ -1184,27 +1921,38 @@
       "metric_relevance": "Potentially high (paywall records excluded)",
       "controllability": "Medium — user-initiated summaries only (NO auto-reminders)",
       "constraint_status": "Compliant (no auto-nudges)",
-      "F": 2,
+      "F": 3,
       "S": 4,
       "M": 4,
       "C": 3,
       "E": 3,
       "F_basis": "programmatic_precision_adjusted_llm",
       "SMCE_basis": "structured_pm_judgement_agent_assisted",
-      "weighted_score_out_of_5": 3.25,
+      "weighted_score_out_of_5": 3.45,
       "validation_status": "Cleaned of paywall noise; validate in Part 3",
       "supporting_ids": "AS0088, AS0457",
       "sample_keyword_ids": "AS0026, AS0088, AS0187, AS0285, AS0319, AS0403, AS0457, HN0113",
       "rationale": "After excluding paywall countdowns, caps, and expiry/refund reminders, remaining hits capture genuine social follow-up friction (e.g., AS0457, AS0088). Automated debtor nudges remain prohibited.",
       "score_justifications": {
         "F": {
-          "score": 2,
+          "score": 3,
           "method": "programmatic",
           "judgement_label": "Programmatic (precision-adjusted LLM count)",
           "evidence_ids": [
-            "AS0457"
+            "AS0457",
+            "GP0065",
+            "GP0201",
+            "AS0026",
+            "AS0403",
+            "AS0319",
+            "AS0482",
+            "AS0485",
+            "HN0014",
+            "HN0052",
+            "HN0053",
+            "HN0069"
           ],
-          "reason": "Groq v2.0 raw hits=1/20 (5.0%) × measured per-class precision 100.0% = 1.00/20 (5.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
+          "reason": "Full-corpus Groq v2.0-prompt raw hits=16/954 (1.68%) × measured per-class precision 100.0% (from frozen n=20 golden set) = 16.00/954 (1.68%). CAVEAT: precision P comes from n=20 (small sample); raw unadjusted count=16."
         },
         "S": {
           "score": 4,
@@ -1243,7 +1991,7 @@
             "AS0088",
             "AS0457"
           ],
-          "reason": "Rubric tier 3: after stripping paywall contamination, only 8/982 clean keyword hits (0.8%), 1/20 Groq v2, and 2/30 curated reads remain."
+          "reason": "Rubric tier 3: after stripping paywall contamination, only 8/982 clean keyword hits (0.8%), 16/954 LLM, and 2/30 curated reads remain."
         }
       }
     },
@@ -1254,12 +2002,12 @@
       "keyword_clean_unique_ids": 17,
       "keyword_denominator": 982,
       "keyword_pct": 1.7,
-      "groq_v2_ai_hits": 1,
-      "groq_v2_denominator": 20,
-      "groq_v2_pct": 5.0,
+      "groq_v2_ai_hits": 21,
+      "groq_v2_denominator": 954,
+      "groq_v2_pct": 2.2,
       "groq_v2_measured_precision": 1.0,
-      "groq_v2_adjusted_hits": 1.0,
-      "groq_v2_adjusted_pct": 5.0,
+      "groq_v2_adjusted_hits": 21.0,
+      "groq_v2_adjusted_pct": 2.2,
       "human_verified_hits": 3,
       "human_verified_denominator": 30,
       "human_verified_pct": 10.0,
@@ -1270,27 +2018,38 @@
       "metric_relevance": "Medium (upstream entry friction)",
       "controllability": "High — AI messy-note to fair-split parsing",
       "constraint_status": "Compliant",
-      "F": 2,
+      "F": 4,
       "S": 3,
       "M": 3,
       "C": 4,
       "E": 3,
       "F_basis": "programmatic_precision_adjusted_llm",
       "SMCE_basis": "structured_pm_judgement_agent_assisted",
-      "weighted_score_out_of_5": 3.0,
+      "weighted_score_out_of_5": 3.4,
       "validation_status": "To be validated in Part 3",
       "supporting_ids": "HN0113, GP0067, AS0309",
       "sample_keyword_ids": "AS0029, AS0106, AS0119, AS0304, AS0309, AS0312, AS0356, AS0373, AS0389, AS0390",
       "rationale": "Unequal consumption creates silent subsidizing (HN0113); users already try ChatGPT for messy notes (AS0326) and ask for simpler splits (GP0067, AS0309).",
       "score_justifications": {
         "F": {
-          "score": 2,
+          "score": 4,
           "method": "programmatic",
           "judgement_label": "Programmatic (precision-adjusted LLM count)",
           "evidence_ids": [
-            "GP0067"
+            "GP0067",
+            "GP0011",
+            "GP0082",
+            "GP0245",
+            "AS0102",
+            "AS0119",
+            "AS0262",
+            "AS0309",
+            "AS0315",
+            "AS0299",
+            "AS0337",
+            "AS0356"
           ],
-          "reason": "Groq v2.0 raw hits=1/20 (5.0%) × measured per-class precision 100.0% = 1.00/20 (5.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
+          "reason": "Full-corpus Groq v2.0-prompt raw hits=21/954 (2.20%) × measured per-class precision 100.0% (from frozen n=20 golden set) = 21.00/954 (2.20%). CAVEAT: precision P comes from n=20 (small sample); raw unadjusted count=21."
         },
         "S": {
           "score": 3,
@@ -1334,7 +2093,7 @@
             "AS0309",
             "AS0326"
           ],
-          "reason": "Rubric tier 3: 3/30 curated reads, 1/20 Groq v2, 17/982 clean keyword hits (1.7%) across all 3 platforms including 1 strict-India (GP0067 under v1 tag/Hinglish)."
+          "reason": "Rubric tier 3: 3/30 curated reads, 21/954 LLM, 17/982 clean keyword hits (1.7%) across all 3 platforms including 1 strict-India (GP0067 under v1 tag/Hinglish)."
         }
       }
     },
@@ -1345,12 +2104,12 @@
       "keyword_clean_unique_ids": 63,
       "keyword_denominator": 982,
       "keyword_pct": 6.4,
-      "groq_v2_ai_hits": 2,
-      "groq_v2_denominator": 20,
-      "groq_v2_pct": 10.0,
+      "groq_v2_ai_hits": 37,
+      "groq_v2_denominator": 954,
+      "groq_v2_pct": 3.88,
       "groq_v2_measured_precision": 0.5,
-      "groq_v2_adjusted_hits": 1.0,
-      "groq_v2_adjusted_pct": 5.0,
+      "groq_v2_adjusted_hits": 18.5,
+      "groq_v2_adjusted_pct": 1.94,
       "human_verified_hits": 1,
       "human_verified_denominator": 30,
       "human_verified_pct": 3.3,
@@ -1361,28 +2120,38 @@
       "metric_relevance": "Unproven (request ≠ causal delay)",
       "controllability": "Low — OUT OF SCOPE under project constraints",
       "constraint_status": "Restricted / Out of Scope",
-      "F": 2,
+      "F": 3,
       "S": 3,
       "M": 3,
       "C": 1,
       "E": 2,
       "F_basis": "programmatic_precision_adjusted_llm",
       "SMCE_basis": "structured_pm_judgement_agent_assisted",
-      "weighted_score_out_of_5": 2.25,
+      "weighted_score_out_of_5": 2.45,
       "validation_status": "Out of scope per assignment rules",
       "supporting_ids": "AS0075",
       "sample_keyword_ids": "AS0027, AS0050, AS0061, AS0075, AS0085, AS0088, AS0153, AS0159, AS0298, AS0323",
       "rationale": "Project constraints prohibit changing how payments or UPI work. Kept solely for objective, constraint-aware comparison.",
       "score_justifications": {
         "F": {
-          "score": 2,
+          "score": 3,
           "method": "programmatic",
           "judgement_label": "Programmatic (precision-adjusted LLM count)",
           "evidence_ids": [
             "AS0075",
-            "AS0088"
+            "AS0088",
+            "GP0112",
+            "GP0139",
+            "GP0141",
+            "GP0156",
+            "AS0137",
+            "AS0151",
+            "AS0159",
+            "AS0238",
+            "GP0202",
+            "GP0285"
           ],
-          "reason": "Groq v2.0 raw hits=2/20 (10.0%) × measured per-class precision 50.0% = 1.00/20 (5.0%). CAVEAT: currently n=20 golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
+          "reason": "Full-corpus Groq v2.0-prompt raw hits=37/954 (3.88%) × measured per-class precision 50.0% (from frozen n=20 golden set) = 18.50/954 (1.94%). CAVEAT: precision P comes from n=20 (small sample); raw unadjusted count=37."
         },
         "S": {
           "score": 3,

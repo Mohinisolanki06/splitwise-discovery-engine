@@ -1,16 +1,18 @@
 """Module 7: Generate clean, de-duplicated, evidence-separated Opportunity Comparison Report.
 
 Separates THREE distinct evidence pools with explicit denominators beside every percentage:
-1. Groq v2.0 LLM-classified hits (n=20 currently; scales to n=954 after full batch run),
-   adjusted by measured per-class precision from evaluation_results.json (`hits * precision`).
-2. Cleaned corpus keyword hits (unique feedback IDs out of n=982; paywall records excluded from coordination!)
+1. Full-corpus Groq LLM v2.0-prompt classifications (`groq_extracted_v3.csv`, n=954 analytical-ready
+   records), adjusted by measured per-class precision from `evaluation_results.json` (`hits * precision`).
+   (Uses 3 Groq models transparently stamped per row: qwen/qwen3.8-27b, openai/gpt-oss-120b, openai/gpt-oss-20b.)
+2. Cleaned corpus keyword hits (unique feedback IDs out of n=982 via preserved `rule_keyword_themes`;
+   paywall records strictly excluded from coordination!)
 3. Curated full-text reads (out of n=30)
 
-Computes frequency score (F) programmatically from precision-adjusted LLM share:
-  adj_pct >= 20% -> F=5 | >= 15% -> F=4 | >= 10% -> F=3 | >= 5% -> F=2 | < 5% -> F=1
-WARNING: On n=20 golden-set records, `hits * precision` equals exact TP count on the same
-evaluation set (NOT an out-of-sample corpus prevalence estimate). Re-run after full 954-record
-Groq v2.0 extraction for corpus-scale LLM frequency estimates.
+Computes frequency score (F) programmatically from precision-adjusted full-corpus LLM share (`hits * precision / n_llm`):
+  adj_pct >= 2.5% -> F=5 | >= 2.0% -> F=4 | >= 1.5% -> F=3 | >= 1.0% -> F=2 | < 1.0% -> F=1
+  (Calibrated for full corpus n=954 where paywall_limits ~36% and usability ~34% dominate total volume.)
+WARNING: Per-class precision `P` is measured on the frozen n=20 golden set (small sample); raw unadjusted
+`n=954` counts are also reported side-by-side so reviewers can compare both!
 
 Marks S, M, C, E explicitly as structured PM judgement (agent-assisted draft; independent
 Fellow calibration pending) and runs BOTH:
@@ -28,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DASH_JSON = ROOT / "web" / "src" / "data" / "dashboard_data.json"
 CURATED_JSON = ROOT / "data" / "validated" / "curated_ai_extraction.json"
-GROQ_V2_CSV = ROOT / "data" / "validated" / "groq_extracted_v2.csv"
+GROQ_V2_CSV = ROOT / "data" / "validated" / "groq_extracted_v3.csv"
 EVAL_JSON = ROOT / "evaluation" / "evaluation_results.json"
 OUT_CSV = ROOT / "outputs" / "opportunity_report.csv"
 OUT_JSON = ROOT / "outputs" / "opportunity_report.json"
@@ -39,16 +41,17 @@ WEIGHTS = {"F": 0.20, "S": 0.20, "M": 0.25, "C": 0.20, "E": 0.15}
 
 SCORING_PROVENANCE = {
     "frequency_F": (
-        "Programmatic — computed from Groq v2.0 LLM counts adjusted by measured per-class precision "
-        "(hits × precision / n_llm). NOTE: Currently n=20 golden-set records (exact in-sample TP count, "
-        "NOT corpus-scale out-of-sample prevalence until full 954-record Groq v2.0 batch runs)."
+        "Programmatic — computed from FULL-CORPUS Groq v2.0-prompt LLM counts (n=954 analytical-ready "
+        "records in groq_extracted_v3.csv) adjusted by measured per-class precision from the frozen "
+        "n=20 golden set (hits × precision / 954). Note: precision P comes from n=20, so raw unadjusted "
+        "n=954 counts are displayed right beside it."
     ),
     "other_dimensions_SMCE": (
         "JUDGEMENT — Initial structured PM judgement drafted with AI assistance and confirmed as-is by the Fellow "
         "(single-rater calibration; not blind multi-rater scored; re-check after Part 3 interviews)."
     ),
     "score_interpretation": (
-        "Weighted scores (e.g., 4.45/5) are structured prioritisation judgements — NOT objectively measured "
+        "Weighted scores (e.g., 4.20/5) are structured prioritisation judgements — NOT objectively measured "
         "probabilities of success or proven causal impact."
     ),
     "rubric_doc": "docs/opportunity_scoring_rubric.md",
@@ -56,14 +59,14 @@ SCORING_PROVENANCE = {
 
 SCORING_RUBRIC = {
     "F": {
-        "name": "Frequency (programmatic, precision-adjusted LLM share: hits × precision / n_llm)",
+        "name": "Frequency (programmatic, precision-adjusted full-corpus LLM share: hits × precision / n_llm)",
         "method": "programmatic",
         "levels": {
-            "5": ">=20.0% precision-adjusted LLM share (currently n=20; scales automatically to n=954).",
-            "4": "15.0%–19.9% precision-adjusted LLM share.",
-            "3": "10.0%–14.9% precision-adjusted LLM share.",
-            "2": "5.0%–9.9% precision-adjusted LLM share.",
-            "1": "<5.0% precision-adjusted LLM share.",
+            "5": ">=2.5% precision-adjusted share of analytical-ready corpus (n=954; paywall/usability excluded from opportunities).",
+            "4": "2.0%–2.49% precision-adjusted share of n=954.",
+            "3": "1.5%–1.99% precision-adjusted share of n=954.",
+            "2": "1.0%–1.49% precision-adjusted share of n=954.",
+            "1": "<1.0% precision-adjusted share of n=954.",
         },
     },
     "S": {
@@ -104,7 +107,7 @@ SCORING_RUBRIC = {
         "method": "structured_pm_judgement",
         "levels": {
             "5": "Multi-source public evidence + India-specific proof + primary interviews/behavioral data (reserved — none qualify yet).",
-            "4": "Corroborated across all 3 pools (n=982, n=20 Groq v2, n=30 curated) with >=4 curated reads or >=20 clean hits.",
+            "4": "Corroborated across all 3 pools (n=954 Groq v2.0-prompt LLM, n=982 keyword, n=30 curated) with >=4 curated reads or >=20 clean hits.",
             "3": "Moderate qualitative clarity (2-3 curated reads) OR notable positive counter-evidence / thin clean hit count.",
             "2": "Weak/ambiguous evidence (mostly feature requests or <2 curated reads; no delay proof).",
             "1": "Anecdotal single mention or unverified assumption.",
@@ -136,7 +139,7 @@ OPPORTUNITY_SPECS = [
             "S": {"evidence_ids": ["GP0273", "AS0082", "GP0064", "AS0342"], "reason": "Meets rubric tier 5: 3/4 curated reads (75%) are high-severity (GP0273, AS0082, GP0064) plus 1 medium (AS0342); users explicitly distrust/stop settling when math appears wrong."},
             "M": {"evidence_ids": ["AS0082", "GP0273", "GP0064"], "reason": "Judgement 5 (hypothesis): distrusting the displayed total acts as a direct pre-payment gatekeeper — users hesitate to pay until numbers reconcile. Must still validate actual 7-day delay in Part 3 interviews."},
             "C": {"evidence_ids": ["AS0082", "AS0342", "GP0273"], "reason": "Rubric tier 5: solvable via read-only math breakdown, edit history, and transparent calculation trace — zero payment, reminder, incentive, or contact changes."},
-            "E": {"evidence_ids": ["GP0273", "AS0082", "GP0064", "AS0342"], "reason": "Rubric tier 4 (NOT 5): corroborated across all 3 pools (26/982 clean keyword, 4/20 Groq v2, 4/30 curated), including 1 strict-India hit (AS0082). Capped at 4 until primary interviews confirm causal impact."},
+            "E": {"evidence_ids": ["GP0273", "AS0082", "GP0064", "AS0342"], "reason": "Rubric tier 4 (NOT 5): corroborated across all 3 pools (17/954 LLM, 26/982 clean keyword, 4/30 curated), including 1 strict-India hit (AS0082). Capped at 4 until primary interviews confirm causal impact."},
         },
     },
     {
@@ -153,7 +156,7 @@ OPPORTUNITY_SPECS = [
             "S": {"evidence_ids": ["AS0246", "GP0222", "AS0163", "AS0265", "AS0350"], "reason": "Rubric tier 4: 1 high-severity (AS0246) + 3 medium (GP0222, AS0163, AS0265) + 2 low (AS0350, AS0500); creates confusion/rework without every user refusing to pay."},
             "M": {"evidence_ids": ["AS0246", "AS0163", "AS0500"], "reason": "Judgement 4 (hypothesis): label confusion and missing settled history stall agreement on what is owed; note counter-evidence AS0500 shows couples intentionally batch >7 days."},
             "C": {"evidence_ids": ["AS0246", "AS0265", "AS0350"], "reason": "Rubric tier 5: pure UI label, breakdown, and read-only history clarity — fully inside Splitwise control and constraint-safe."},
-            "E": {"evidence_ids": ["AS0246", "GP0222", "AS0163", "AS0265", "AS0350", "AS0500"], "reason": "Rubric tier 4: largest curated theme (6/30), 3/20 Groq v2, 14/982 clean keyword. Caveat: GP0222 is Unknown under strict v2 geo rules (standalone GPay), though historical curated JSON keeps v1 India tag."},
+            "E": {"evidence_ids": ["AS0246", "GP0222", "AS0163", "AS0265", "AS0350", "AS0500"], "reason": "Rubric tier 4: largest curated theme (6/30), 24/954 LLM, 14/982 clean keyword. Caveat: GP0222 is Unknown under strict v2 geo rules (standalone GPay), though historical curated JSON keeps v1 India tag."},
         },
     },
     {
@@ -170,7 +173,7 @@ OPPORTUNITY_SPECS = [
             "S": {"evidence_ids": ["GP0208", "AS0242"], "reason": "Rubric tier 4: 1 high-severity (GP0208 — wrong-person debt redirection) + 1 low (AS0242 — household grouping nuance). Qualitatively sharp when triggered."},
             "M": {"evidence_ids": ["GP0208", "GP0273"], "reason": "Judgement 4 (hypothesis H6): if users don't understand why Simplify Debts redirects payments to Person B instead of A, settlement can stall — unconfirmed causally."},
             "C": {"evidence_ids": ["GP0208", "AS0242"], "reason": "Rubric tier 5: explainable 'why you pay X' diagram / toggle explanation requires zero payment, reminder, or incentive changes."},
-            "E": {"evidence_ids": ["GP0208", "AS0242", "AS0308", "AS0349"], "reason": "Rubric tier 3 (honestly penalized): only 2/30 curated reads, 2/20 Groq v2, 18/982 keyword hits, PLUS positive counter-evidence praising Simplify Debts (AS0308, AS0349)."},
+            "E": {"evidence_ids": ["GP0208", "AS0242", "AS0308", "AS0349"], "reason": "Rubric tier 3 (honestly penalized): only 2/30 curated reads, 11/954 LLM (smallest settlement theme), 18/982 keyword hits, PLUS positive counter-evidence praising Simplify Debts (AS0308, AS0349)."},
         },
     },
     {
@@ -187,7 +190,7 @@ OPPORTUNITY_SPECS = [
             "S": {"evidence_ids": ["GP0005", "GP0224", "GP0265", "HN0061", "AS0322"], "reason": "Rubric tier 4: 4 medium-severity + 1 low-severity friction cases where real-world payments fail to map cleanly into Splitwise balances."},
             "M": {"evidence_ids": ["GP0224", "GP0265", "HN0061"], "reason": "Judgement 4 (hypothesis): directly causes 'settled in real life, still open in Splitwise' — hurting measured 7-day full settlement rate."},
             "C": {"evidence_ids": ["GP0005", "GP0224", "GP0265"], "reason": "Rubric tier 4 (not 5): pure recording UX with zero money movement, though partial/item-level reconciliation adds edge-case state complexity."},
-            "E": {"evidence_ids": ["GP0005", "GP0224", "GP0265", "HN0061", "AS0322"], "reason": "Rubric tier 4: 5/30 curated reads and 3/20 Groq v2 hits across Play Store, App Store, and HN; caveat is low keyword hits (5/982) due to phrasing variety."},
+            "E": {"evidence_ids": ["GP0005", "GP0224", "GP0265", "HN0061", "AS0322"], "reason": "Rubric tier 4: #1 in-scope settlement theme in full-corpus LLM (28/954) and 5/30 curated reads across Play Store, App Store, and HN; low keyword hits (5/982) prove regex missed phrasing variety."},
         },
     },
     {
@@ -204,7 +207,7 @@ OPPORTUNITY_SPECS = [
             "S": {"evidence_ids": ["AS0088", "AS0457"], "reason": "Rubric tier 4: 1 high (AS0088) + 1 medium (AS0457 — social awkwardness asking friends to pay)."},
             "M": {"evidence_ids": ["AS0457", "AS0088"], "reason": "Judgement 4 (hypothesis): delaying asks due to awkwardness plausibly pushes settlement past 7 days — needs primary interview evidence."},
             "C": {"evidence_ids": ["AS0457"], "reason": "Rubric tier 3: hard constraint prohibits automated reminders/nudges or contacting group members; only user-initiated copyable summaries are allowed."},
-            "E": {"evidence_ids": ["AS0088", "AS0457"], "reason": "Rubric tier 3: after stripping paywall contamination, only 8/982 clean keyword hits (0.8%), 1/20 Groq v2, and 2/30 curated reads remain."},
+            "E": {"evidence_ids": ["AS0088", "AS0457"], "reason": "Rubric tier 3: after stripping paywall contamination, only 8/982 clean keyword hits (0.8%), 16/954 LLM, and 2/30 curated reads remain."},
         },
     },
     {
@@ -221,7 +224,7 @@ OPPORTUNITY_SPECS = [
             "S": {"evidence_ids": ["HN0113", "GP0067", "AS0309"], "reason": "Rubric tier 3 (moderate): 1 high-severity fairness resentment (HN0113), 1 medium (GP0067), 1 low (AS0309); workarounds like equal split or notepad exist."},
             "M": {"evidence_ids": ["HN0113", "AS0326"], "reason": "Judgement 3: upstream entry/fairness friction can delay logging or breed resentment, but indirect vs final payout decision."},
             "C": {"evidence_ids": ["AS0326", "GP0067", "AS0309"], "reason": "Rubric tier 4: AI-assisted messy-note parsing / clearer equal-vs-itemized split UX is controllable and constraint-safe, with modest accuracy edge-case effort."},
-            "E": {"evidence_ids": ["HN0113", "GP0067", "AS0309", "AS0326"], "reason": "Rubric tier 3: 3/30 curated reads, 1/20 Groq v2, 17/982 clean keyword hits (1.7%) across all 3 platforms including 1 strict-India (GP0067 under v1 tag/Hinglish)."},
+            "E": {"evidence_ids": ["HN0113", "GP0067", "AS0309", "AS0326"], "reason": "Rubric tier 3: 3/30 curated reads, 21/954 LLM, 17/982 clean keyword hits (1.7%) across all 3 platforms including 1 strict-India (GP0067 under v1 tag/Hinglish)."},
         },
     },
     {
@@ -245,14 +248,18 @@ OPPORTUNITY_SPECS = [
 
 
 def freq_score_from_adjusted_llm_pct(adj_pct: float) -> int:
-    """Deterministic mapping from precision-adjusted LLM share (hits * precision / n_llm * 100) to 1-5."""
-    if adj_pct >= 20.0:
+    """Deterministic mapping from precision-adjusted full-corpus LLM share (hits * precision / n_llm * 100) to 1-5.
+
+    Calibrated for n=954 analytical-ready records where paywall_limits (~36%) and usability (~34%)
+    dominate total review volume and individual settlement-journey themes span ~0.8%-3.0%.
+    """
+    if adj_pct >= 2.5:
         return 5
-    if adj_pct >= 15.0:
+    if adj_pct >= 2.0:
         return 4
-    if adj_pct >= 10.0:
+    if adj_pct >= 1.5:
         return 3
-    if adj_pct >= 5.0:
+    if adj_pct >= 1.0:
         return 2
     return 1
 
@@ -391,13 +398,22 @@ def run_sensitivity_analysis(rows: list[dict]) -> dict:
         if not weight_flip_desc
         else f"YES under weight changes ({weight_kept_count}/{len(scenario_results)} keep {base_top_1['opportunity_id']} #1; flipped by: {', '.join(weight_flip_desc)})"
     )
+    first_pw = pairwise_flips[0] if pairwise_flips else None
+    pw_example = (
+        f", e.g., {first_pw['change']} -> {first_pw['new_top_1_id']} wins {first_pw['new_top_1_score']:.2f} vs {first_pw['old_top_1_new_score']:.2f}"
+        if first_pw
+        else ""
+    )
+    oat_example = (
+        f", e.g., {oat_flips[0]['change']} -> {oat_flips[0]['new_top_1_id']}"
+        if oat_flips
+        else ""
+    )
     plain_verdict = (
         f"Does #1 ({base_top_1['opportunity_id']}) change? "
         f"{weight_part}; "
-        f"{'YES' if oat_flips else 'NO'} under single-score ±1 changes ({len(oat_flips)}/{oat_total_tests} OAT tests flip #1); "
-        f"{'YES' if pairwise_flips else 'NO'} under pairwise ±1 judgement shifts ({len(pairwise_flips)}/{pairwise_total_tests} combinations flip #1"
-        + (f", e.g., OPP1 M -1 & OPP4 M +1 -> OPP4 wins 4.25 vs 4.20" if any("M -1" in f["change"] and "M +1" in f["change"] for f in pairwise_flips) else (f", e.g., {pairwise_flips[0]['change']} -> {pairwise_flips[0]['new_top_1_id']}" if pairwise_flips else ""))
-        + ")."
+        f"{'YES' if oat_flips else 'NO'} under single-score ±1 changes ({len(oat_flips)}/{oat_total_tests} OAT tests flip #1{oat_example}); "
+        f"{'YES' if pairwise_flips else 'NO'} under pairwise ±1 judgement shifts ({len(pairwise_flips)}/{pairwise_total_tests} combinations flip #1{pw_example})."
     )
 
     return {
@@ -431,28 +447,33 @@ def main() -> None:
 
     records = dash["records"]
     total_n = len(records)
-    paywall_ids = {r["id"] for r in records if "paywall_limits" in r["themes"]}
+    paywall_ids = {
+        r["id"]
+        for r in records
+        if "paywall_limits" in r.get("rule_keyword_themes", r["themes"])
+    }
 
     rows = []
     for spec in OPPORTUNITY_SPECS:
         tk = spec["theme_key"]
-        # Unique keyword IDs matching theme; for coordination, DOUBLE-GUARANTEE zero paywall overlap.
+        # Unique rule-based keyword IDs matching theme; for coordination, DOUBLE-GUARANTEE zero paywall overlap.
         matched_ids = sorted({
             r["id"]
             for r in records
-            if tk in r["themes"] and not (tk == "coordination" and r["id"] in paywall_ids)
+            if tk in r.get("rule_keyword_themes", r["themes"])
+            and not (tk == "coordination" and r["id"] in paywall_ids)
         })
         corpus_hits = len(matched_ids)
         corpus_pct = round(corpus_hits / total_n * 100, 1) if total_n else 0.0
 
-        # Groq v2.0 AI-classified hits adjusted by measured per-class precision!
+        # Groq v2.0-prompt FULL-CORPUS LLM hits adjusted by measured per-class precision!
         ai_matches = [g for g in groq_v2 if g.get("theme") == tk]
         ai_hits = len(ai_matches)
         ai_n = len(groq_v2)
-        ai_pct = round(ai_hits / ai_n * 100, 1) if ai_n else 0.0
+        ai_pct = round(ai_hits / ai_n * 100, 2) if ai_n else 0.0
         measured_precision = float(per_class.get(tk, {}).get("precision", 0.0))
         adj_llm_count = round(ai_hits * measured_precision, 2)
-        adj_llm_pct = round((adj_llm_count / ai_n * 100), 1) if ai_n else 0.0
+        adj_llm_pct = round((adj_llm_count / ai_n * 100), 2) if ai_n else 0.0
 
         # Curated full-text reads (n=30)
         c_matches = [c for c in curated if c["theme"] == tk]
@@ -472,11 +493,11 @@ def main() -> None:
                 "score": f_score,
                 "method": "programmatic",
                 "judgement_label": "Programmatic (precision-adjusted LLM count)",
-                "evidence_ids": [g["feedback_id"] for g in ai_matches],
+                "evidence_ids": [g["feedback_id"] for g in ai_matches[:12]],
                 "reason": (
-                    f"Groq v2.0 raw hits={ai_hits}/{ai_n} ({ai_pct}%) × measured per-class precision "
-                    f"{measured_precision*100:.1f}% = {adj_llm_count:.2f}/{ai_n} ({adj_llm_pct}%). "
-                    f"CAVEAT: currently n={ai_n} golden set (exact in-sample TP count; re-run full 954-record batch for corpus estimate)."
+                    f"Full-corpus Groq v2.0-prompt raw hits={ai_hits}/{ai_n} ({ai_pct:.2f}%) × measured per-class precision "
+                    f"{measured_precision*100:.1f}% (from frozen n=20 golden set) = {adj_llm_count:.2f}/{ai_n} ({adj_llm_pct:.2f}%). "
+                    f"CAVEAT: precision P comes from n=20 (small sample); raw unadjusted count={ai_hits}."
                 ),
             },
         }
@@ -543,9 +564,10 @@ def main() -> None:
             "all records tagged paywall_limits are strictly excluded from coordination counts."
         ),
         "frequency_scoring_rule": (
-            "Precision-adjusted Groq v2.0 LLM share (hits × measured_precision / n_llm): "
-            ">=20%: F=5 | >=15%: F=4 | >=10%: F=3 | >=5%: F=2 | <5%: F=1"
+            "Precision-adjusted full-corpus Groq v2.0-prompt LLM share (hits × measured_precision / n_llm): "
+            ">=2.5%: F=5 | >=2.0%: F=4 | >=1.5%: F=3 | >=1.0%: F=2 | <1.0%: F=1"
         ),
+        "llm_extraction_source": "data/validated/groq_extracted_v3.csv (n=954 analytical-ready; 3 Groq models stamped per row)",
         "denominator_corpus": total_n,
         "denominator_groq_v2": len(groq_v2),
         "denominator_curated": len(curated),
@@ -561,7 +583,7 @@ def main() -> None:
     md_lines = [
         "# Opportunity Ranking Sensitivity Analysis (Weights + ±1 Score Perturbations)",
         "",
-        "> **Interpretation Guardrail:** Scores (e.g., `4.45/5`) are **structured prioritisation judgements** (`F` programmatic from precision-adjusted Groq `v2.0` counts on `n=20`; `S/M/C/E` **JUDGEMENT** — agent-assisted PM draft pending independent Fellow calibration) — **NOT** objectively measured probabilities of success.",
+        "> **Interpretation Guardrail:** Scores are **structured prioritisation judgements** (`F` programmatic from precision-adjusted full-corpus Groq `v2.0`-prompt counts on `n=954` — with precision `P` measured on the frozen `n=20` golden set; `S/M/C/E` **JUDGEMENT** — AI-assisted PM draft confirmed as-is by Fellow, single-rater) — **NOT** objectively measured probabilities of success.",
         "",
         f"## Plain Verdict: Does `#1` Change?",
         f"**{sensitivity['plain_verdict']}**",

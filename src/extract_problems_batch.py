@@ -61,7 +61,7 @@ def parse_reset_seconds(header_val: str | None) -> float:
     return total if total > 0 else 10.0
 
 
-def call_batch(client, model: str, system_prompt: str, batch_items: list[dict]) -> tuple[list[dict], dict, int]:
+def call_batch(client, model: str, system_prompt: str, batch_items: list[dict], max_tokens: int = 0) -> tuple[list[dict], dict, int]:
     """Send one batch of records, return (raw_results_list, rate_headers, total_tokens)."""
     user_msg = (
         f"Analyse ALL {len(batch_items)} feedback records below INDEPENDENTLY using the exact JSON schema from the system prompt.\n"
@@ -81,6 +81,8 @@ def call_batch(client, model: str, system_prompt: str, batch_items: list[dict]) 
             {"role": "user", "content": user_msg},
         ],
     }
+    if max_tokens > 0:
+        kwargs["max_tokens"] = max_tokens
     raw = client.chat.completions.with_raw_response.create(**kwargs)
     hdrs = {k.lower(): v for k, v in raw.headers.items() if "ratelimit" in k.lower() or "retry" in k.lower()}
     parsed_resp = raw.parse()
@@ -150,6 +152,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out-prefix", default="groq_extracted_v3")
     parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument("--max-tokens", type=int, default=0, help="Optional max_tokens cap (e.g. 980 for 1000 OTPM models)")
     parser.add_argument("--models", default="openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b")
     parser.add_argument("--slice", default="", help="Optional index slice START:END over analytical_ready rows")
     parser.add_argument("--benchmark-golden", action="store_true", help="Benchmark listed models on n=20 golden set")
@@ -256,7 +259,7 @@ def main() -> None:
 
             t0 = time.time()
             try:
-                res, hdrs, toks = call_batch(client, active_model, system_prompt, items)
+                res, hdrs, toks = call_batch(client, active_model, system_prompt, items, max_tokens=args.max_tokens)
                 valid_recs, failed_rows = validate_batch(res, chunk, active_model)
 
                 for rec in valid_recs:
@@ -296,7 +299,7 @@ def main() -> None:
             except Exception as exc:
                 msg = str(exc)
                 low = msg.lower()
-                if "requests per day" in low or "rpd" in low:
+                if "requests per day" in low or "rpd" in low or "tokens per day" in low or "tpd" in low:
                     print(f"  [daily quota] {active_model} exhausted; rotating.", flush=True)
                     exhausted_models.add(active_model)
                     model_idx += 1
@@ -313,8 +316,12 @@ def main() -> None:
                         exhausted_models.add(active_model)
                         model_idx += 1
                     else:
-                        print(f"  [rate limit] {active_model}: sleeping {wait_s:.1f}s...", flush=True)
+                        print(f"  [rate limit] {active_model}: sleeping {wait_s:.1f}s... | {msg[:200]}", flush=True)
                         time.sleep(wait_s)
+                elif "connection" in low or "timeout" in low or "502" in low or "503" in low or "504" in low:
+                    # Transient network/server glitch: sleep and retry SAME batch_size (never shrink!)
+                    print(f"  [net-retry] {active_model}: {msg[:100]}; sleeping 10s", flush=True)
+                    time.sleep(10.0)
                 else:
                     # Shrink batch on JSON parse / schema mismatch so we never loop endlessly
                     print(f"  [warn] {active_model} (batch={len(chunk)}): {msg[:160]}", flush=True)

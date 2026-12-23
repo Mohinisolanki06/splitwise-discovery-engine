@@ -1,0 +1,29 @@
+{
+  "total_records": 982,
+  "llm_analysed_records": 954,
+  "low_info_not_llm": 28,
+  "models_used": {
+    "openai/gpt-oss-120b": 360,
+    "qwen/qwen3.8-27b": 590,
+    "openai/gpt-oss-20b": 4
+  },
+  "relevance_counts": {
+    "relevant": 499,
+    "partially_relevant": 308,
+    "irrelevant": 175
+  },
+  "theme_counts": {
+    "paywall_limits": 346,
+    "usability": 323,
+    "other": 111,
+    "insufficient_evidence": 48,
+    "payment_friction": 37,
+    "payment_recording": 28,
+    "balance_clarity": 24,
+    "expense_splitting": 21,
+    "trust_accuracy": 17,
+    "coordination": 16,
+    "settlement_responsibility": 11
+  },
+  "quote_exact_count": 933
+}

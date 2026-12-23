@@ -118,7 +118,7 @@ export default function PrioritisationPage() {
           </div>
         </div>
         <p className="text-[11px] text-slate-700">
-          <strong>Three evidence pools separated:</strong> Precision-Adjusted Groq v2.0 LLM (<code>n={opportunityReport.denominator_groq_v2}</code> — <em>in-sample TP demo until full 954-record batch runs</em>) · Keyword Cleaned (<code>n={opportunityReport.denominator_corpus}</code>, paywall excluded from coordination) · Curated Full-Text (<code>n={opportunityReport.denominator_curated}</code>).
+          <strong>Three evidence pools separated:</strong> Precision-Adjusted Full-Corpus Groq LLM (<code>n={opportunityReport.denominator_groq_v2}</code> analytical-ready; precision <code>P</code> measured on frozen <code>n=20</code> golden set) · Clean Keyword Baseline (<code>n={opportunityReport.denominator_corpus}</code>, paywall excluded from coordination) · Curated Full-Text (<code>n={opportunityReport.denominator_curated}</code>).
         </p>
       </div>
 
@@ -481,10 +481,12 @@ export default function PrioritisationPage() {
             <strong>Plain Verdict:</strong> {sensitivity.plain_verdict}
           </div>
           <p className="text-xs text-slate-500">
-            Under <strong>Precision-Adjusted LLM F</strong>, <code>OPP4</code> (Payment recording,
-            100% precision) rises to <strong>#2</strong> and beats <code>OPP1</code> under{" "}
-            <strong>Frequency-Heavy (50% F)</strong>, while <code>OPP2</code> (Balance clarity, 33.3%
-            precision) drops to <strong>#4</strong> and <code>OPP7</code> (Out-of-Scope UPI) stays{" "}
+            At full <code>n={opportunityReport.denominator_groq_v2}</code> LLM scale,{" "}
+            <strong>{sensitivity.stability[0]?.opportunity_id}</strong> leads Default weights, while
+            weight and <code>±1</code> perturbations reveal a close gap between{" "}
+            <strong>Payment recording gaps (<code>OPP4</code>)</strong> and{" "}
+            <strong>Trust in balance accuracy (<code>OPP1</code>)</strong> — confirming Part 3 India
+            interviews must break the tie. <code>OPP7</code> (Out-of-Scope UPI) stays{" "}
             <strong>#7</strong> in every weight scenario.
           </p>
         </div>
@@ -545,8 +547,10 @@ export default function PrioritisationPage() {
               #1 flips:{" "}
               <strong className={sensitivity.score_perturbation_oat.top_1_changes ? "text-orange-700" : "text-teal-700"}>
                 {sensitivity.score_perturbation_oat.top_1_changes_count} ({sensitivity.score_perturbation_oat.top_1_changes ? "YES" : "NO"})
-              </strong>{" "}
-              — no single ±1 change on one dimension alone knocks <code>OPP1</code> from #1.
+              </strong>
+              {sensitivity.score_perturbation_oat.top_1_changes
+                ? ` — modest single-dimension shifts (e.g., ${sensitivity.score_perturbation_oat.flips[0]?.change}) flip #1 to ${sensitivity.score_perturbation_oat.flips[0]?.new_top_1_id}.`
+                : " — no single ±1 change alone knocks #1 out."}
             </p>
           </div>
           <div className="rounded-lg border border-orange-200 bg-white p-3 text-xs">
@@ -558,7 +562,7 @@ export default function PrioritisationPage() {
               <strong className="text-orange-700">
                 {sensitivity.score_perturbation_pairwise.top_1_changes_count} (YES)
               </strong>
-              . Every flip elevates <code>OPP4</code> (Payment recording):
+              . Sample flips:
             </p>
             <ul className="mt-1.5 space-y-0.5 font-mono text-[10px] text-slate-700">
               {sensitivity.score_perturbation_pairwise.flips.slice(0, 5).map((fl) => (

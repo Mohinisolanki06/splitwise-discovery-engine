@@ -37,6 +37,7 @@ def main() -> None:
     curated = json.loads((ROOT / "data/validated/curated_ai_extraction.json").read_text(encoding="utf-8"))
     golden = load_csv(ROOT / "evaluation/golden_set.csv")
     groq_v2 = load_csv(ROOT / "data/validated/groq_extracted_v2.csv")
+    groq_v3 = load_csv(ROOT / "data/validated/groq_extracted_v3.csv")
     claims = load_csv(ROOT / "evaluation/claim_verification.csv")
     ev = json.loads((ROOT / "evaluation/evaluation_results.json").read_text(encoding="utf-8"))
     val_web = json.loads((ROOT / "web/src/data/validated_evidence.json").read_text(encoding="utf-8"))
@@ -107,20 +108,24 @@ def main() -> None:
 
     # 3. Themes, Paywall Exclusion & Opportunity Report (all recomputed from data!)
     print("=== 3. Coordination/Paywall & Opportunity Report (Recomputed) ===")
-    paywall_ids = {r["id"] for r in dash_recs if "paywall_limits" in r["themes"]}
-    coord_ids = {r["id"] for r in dash_recs if "coordination" in r["themes"]}
-    check(len(paywall_ids & coord_ids) == 0, "Zero paywall_limits overlap inside coordination")
+    paywall_ids = {r["id"] for r in dash_recs if "paywall_limits" in r.get("rule_keyword_themes", r["themes"])}
+    coord_ids = {r["id"] for r in dash_recs if "coordination" in r.get("rule_keyword_themes", r["themes"])}
+    check(len(paywall_ids & coord_ids) == 0, "Zero paywall_limits overlap inside rule-based coordination")
     check(opp_out == opp_web, "outputs/opportunity_report.json matches web copy")
+    check(len(groq_v3) == 954, f"Full-corpus groq_extracted_v3.csv has 954/954 analytical-ready records (got {len(groq_v3)})")
 
     weights = opp_out["weights"]
     per_class = ev["groq_v2_after"]["theme"]["per_class"]
     for opp in opp_out["opportunities"]:
         tk = opp["theme_key"]
-        kw_ids = {r["id"] for r in dash_recs if tk in r["themes"] and not (tk == "coordination" and r["id"] in paywall_ids)}
-        ai_hits = sum(1 for g in groq_v2 if g.get("theme") == tk)
+        kw_ids = {
+            r["id"] for r in dash_recs
+            if tk in r.get("rule_keyword_themes", r["themes"]) and not (tk == "coordination" and r["id"] in paywall_ids)
+        }
+        ai_hits = sum(1 for g in groq_v3 if g.get("theme") == tk)
         prec = float(per_class.get(tk, {}).get("precision", 0.0))
         adj_hits = round(ai_hits * prec, 2)
-        adj_pct = round(adj_hits / len(groq_v2) * 100, 1) if groq_v2 else 0.0
+        adj_pct = round(adj_hits / len(groq_v3) * 100, 2) if groq_v3 else 0.0
         hu_hits = sum(1 for c in curated if c["theme"] == tk)
         exp_f = freq_score_from_adjusted_llm_pct(adj_pct)
         exp_score = round(
@@ -132,15 +137,16 @@ def main() -> None:
             opp["keyword_clean_unique_ids"] == len(kw_ids)
             and opp["keyword_denominator"] == len(dash_recs)
             and opp["groq_v2_ai_hits"] == ai_hits
-            and opp["groq_v2_denominator"] == len(groq_v2)
+            and opp["groq_v2_denominator"] == len(groq_v3)
             and abs(opp["groq_v2_adjusted_hits"] - adj_hits) < 1e-9
             and opp["human_verified_hits"] == hu_hits
             and opp["human_verified_denominator"] == len(curated)
             and opp["F"] == exp_f
             and abs(opp["weighted_score_out_of_5"] - exp_score) < 1e-9
         )
-        check(ok, f"{opp['opportunity_id']} ({tk}): llm={ai_hits}/{len(groq_v2)}×{prec*100:.0f}%={adj_hits:.2f}, kw={len(kw_ids)}/{len(dash_recs)}, curated={hu_hits}/{len(curated)}, F={exp_f}, score={exp_score:.2f}")
+        check(ok, f"{opp['opportunity_id']} ({tk}): llm={ai_hits}/{len(groq_v3)}×{prec*100:.0f}%={adj_hits:.2f}, kw={len(kw_ids)}/{len(dash_recs)}, curated={hu_hits}/{len(curated)}, F={exp_f}, score={exp_score:.2f}")
     check(f"{len(coord_ids)}/{n_clean}" in readme, f"README matches computed coordination ({len(coord_ids)}/{n_clean})")
+    check(("954/954" in readme or "954 / 954" in readme) and ("954/954" in ev_log or "954 / 954" in ev_log), "README & Evidence Log report 954/954 LLM extraction")
     sens = opp_out["sensitivity_analysis"]
     check(sens["score_perturbation_oat"]["total_tests"] > 0 and sens["score_perturbation_pairwise"]["total_tests"] > 0 and "plain_verdict" in sens,
           f"Sensitivity includes OAT ({sens['score_perturbation_oat']['total_tests']}) + pairwise ({sens['score_perturbation_pairwise']['total_tests']}) ±1 tests")

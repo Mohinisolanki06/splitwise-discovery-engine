@@ -98,8 +98,17 @@ Previously, `evaluate.py` hardcoded `unsupported_inference_rate = 0.0` for curat
 
 ---
 
-## 5. Remaining Limitations
-- **Small sample size (`n=20`):** One record shifts accuracy by **5.0 percentage points** — insufficient for population-level statistical precision.
+## 5. Full-Corpus LLM Extraction (`groq_extracted_v3`, `n=954 / 954`)
+- **Coverage:** **`954 / 954` (`100.0%`) analytical-ready records** extracted with **Prompt `v2.0`** and Pydantic schema validation (`28` ultra-short reviews remain `low_info_rule_only`, never falsely claimed as LLM-analysed).
+- **Per-row model provenance** *(multi-model due to Groq free-tier `200,000 TPD` caps)*: `qwen/qwen3.8-27b`: **`590`** · `openai/gpt-oss-120b`: **`360`** · `openai/gpt-oss-20b`: **`4`**.
+- **Verbatim quote exact-match rate:** **`933 / 954` (`97.8%`)** across the full corpus.
+- **Reproducible 30-record random spot-check (`seed=42`, [llm_spot_check_30.md](../evaluation/llm_spot_check_30.md)):** **`29 / 30` (`96.7%`) verbatim exact quotes** · `1 / 30` heuristic flag (`AS0360`, ellipsis in source). Manual inspection also noted one minor theme mislabel (`AS0282`: `"The app keeps on hanging and is very slow"` classified `paywall_limits` instead of `usability`).
+- **Full-corpus LLM theme totals (`n=954`):** `paywall_limits` `345` (`36.2%`) · `usability` `323` (`33.9%`) · `other` `84` (`8.8%`) · `insufficient_evidence` `48` (`5.0%`) · `payment_friction` `37` (`3.9%`, Out of Scope) · **`payment_recording` `28` (`2.9%`)** · `balance_clarity` `24` (`2.5%`) · `expense_splitting` `21` (`2.2%`) · `trust_accuracy` `17` (`1.8%`) · `coordination` `16` (`1.7%`) · `settlement_responsibility` (H6) `11` (`1.2%`).
+
+---
+
+## 6. Remaining Limitations
+- **Small golden set (`n=20`):** One record shifts accuracy by **5.0 percentage points** — insufficient for population-level statistical precision. Per-class precision `P` used to adjust `n=954` opportunity frequency comes from this `n=20` set, so raw unadjusted counts are also displayed.
 - **No independent holdout beyond the 20-record set yet:** Although zero golden-set records were leaked into Prompt `v2.0`, iterative prompt tuning after inspecting v1 errors introduces mild indirect overfitting risk. Expand to a fresh 30–50 record holdout before production claims.
-- **Full corpus not yet re-extracted with Prompt `v2.0`:** Only the 20 golden-set records ran through Groq `v2.0` so far (`python src/extract_problems.py --all --out-prefix groq_extracted_v2` scales to all 954 analytical-ready records).
+- **Multi-model corpus batch:** `groq_extracted_v3` combines 3 Groq models (`qwen/qwen3.8-27b`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b`) stamped per row; golden-set metrics above were measured strictly on `openai/gpt-oss-120b`.
 - **Public feedback bias & limited India-confirmed evidence:** 44.3% 1★ ratings; Reddit verbatim access restricted (`403/429`); under strict `v2.0` geography rules, `India-confirmed = 26/982 (2.6%)`, `Global/other = 76/982 (7.7%)`, and `Unknown = 880/982 (89.6%)` (`0` discarded). Earlier `v1` ingestion regex counted `29/982` India markers solely because it matched 3 standalone GPay/Google Pay reviews (`GP0222`, `AS0061`, `AS0085`), which `v2.0-strict` reclassified to `Unknown`. A small subset of explicitly India-confirmed feedback suggests demand for clearer settlement closure and payment handoff; further India-specific research is required. Never treat Global/Unknown records as Indian user behavior.
