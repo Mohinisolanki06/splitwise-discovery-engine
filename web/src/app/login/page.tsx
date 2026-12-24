@@ -66,8 +66,8 @@ export default function LoginPage() {
               <p className="mt-0.5 text-xs text-slate-300">Unique verbatim records</p>
             </div>
             <div className="rounded-xl border border-slate-700/80 bg-slate-800/60 p-4">
-              <p className="text-2xl font-bold text-blue-400">724</p>
-              <p className="mt-0.5 text-xs text-slate-300">India-storefront reviews</p>
+              <p className="text-2xl font-bold text-blue-400">954</p>
+              <p className="mt-0.5 text-xs text-slate-300">LLM-analysed (26 India-confirmed)</p>
             </div>
           </div>
         </div>

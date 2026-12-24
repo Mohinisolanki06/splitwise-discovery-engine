@@ -67,9 +67,9 @@ Calibrated for `n=954` analytical-ready records where `paywall_limits` (`36.2%`)
 `src/generate_opportunity_report.py` tests **three** layers of sensitivity:
 1. **6 weight scenarios** (Default, Equal, Frequency-Heavy, Evidence-First, Strict Controllability, Impact/Metric-First).
 2. **One-at-a-time (OAT) `±1` score perturbations** on every opportunity × dimension (`61` tests, clamped to `[1, 5]`).
-3. **Pairwise `±1` judgement shifts** (`#1` drops `−1` on one dimension while a runner-up gains `+1` on one dimension — `125` tests).
+3. **Pairwise `±1` judgement shifts** (`#1` drops `−1` on one dimension while a runner-up gains `+1` on one dimension — `120` tests).
 
-**Plain finding:** At full `n=954` LLM scale, `#1` (`OPP4`: `4.20/5`) and `#2` (`OPP1`: `4.05/5`) sit in a **close dead heat (`0.15` gap)**: `#1` flips to `OPP1` under `3/6` weight scenarios (Evidence-First `4.20`, Strict Controllability `4.50`, Impact/Metric-First `4.55`), `5/61` OAT `±1` tests (e.g., `OPP4 F: 5→4`), and `102/125` pairwise `±1` shifts — proving Part 3 India interviews are required to separate `OPP4` vs `OPP1`.
+**Plain finding:** At full `n=954` LLM scale with **row-level model-matched precision**, `#1` (`OPP4`: `4.20/5`) and `#2` (`OPP1`: `4.05/5`) sit in a **close dead heat (`0.15` gap)**: `#1` flips to `OPP1` under `3/6` weight scenarios (Evidence-First `4.20`, Strict Controllability `4.50`, Impact/Metric-First `4.55`), `5/61` OAT `±1` tests (e.g., `OPP4 F: 5→4`), and `99/120` pairwise `±1` shifts — proving Part 3 India interviews are required to separate `OPP4` vs `OPP1`.
 
 Results are emitted dynamically to `outputs/opportunity_report.json` (`sensitivity_analysis`), `outputs/opportunity_sensitivity_report.md`, and the interactive **Sensitivity Check** panel on `/prioritisation`.
 

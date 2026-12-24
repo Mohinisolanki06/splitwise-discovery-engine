@@ -32,6 +32,7 @@ DASH_JSON = ROOT / "web" / "src" / "data" / "dashboard_data.json"
 CURATED_JSON = ROOT / "data" / "validated" / "curated_ai_extraction.json"
 GROQ_V2_CSV = ROOT / "data" / "validated" / "groq_extracted_v3.csv"
 EVAL_JSON = ROOT / "evaluation" / "evaluation_results.json"
+EVAL_QWEN_JSON = ROOT / "evaluation" / "golden_benchmark_qwen_qwen3_8_27b.json"
 OUT_CSV = ROOT / "outputs" / "opportunity_report.csv"
 OUT_JSON = ROOT / "outputs" / "opportunity_report.json"
 WEB_OUT_JSON = ROOT / "web" / "src" / "data" / "opportunity_report.json"
@@ -42,9 +43,10 @@ WEIGHTS = {"F": 0.20, "S": 0.20, "M": 0.25, "C": 0.20, "E": 0.15}
 SCORING_PROVENANCE = {
     "frequency_F": (
         "Programmatic — computed from FULL-CORPUS Groq v2.0-prompt LLM counts (n=954 analytical-ready "
-        "records in groq_extracted_v3.csv) adjusted by measured per-class precision from the frozen "
-        "n=20 golden set (hits × precision / 954). Note: precision P comes from n=20, so raw unadjusted "
-        "n=954 counts are displayed right beside it."
+        "records in groq_extracted_v3.csv) using ROW-LEVEL MODEL-MATCHED PRECISION from the frozen "
+        "n=20 golden set (P_qwen for 590 qwen/qwen3.8-27b rows, P_120b for 360 openai/gpt-oss-120b rows, "
+        "and conservative min(P_120b, P_qwen) for 4 openai/gpt-oss-20b rows). Raw unadjusted n=954 counts "
+        "are displayed right beside adjusted counts."
     ),
     "other_dimensions_SMCE": (
         "JUDGEMENT — Initial structured PM judgement drafted with AI assistance and confirmed as-is by the Fellow "
@@ -442,7 +444,9 @@ def main() -> None:
     dash = json.loads(DASH_JSON.read_text(encoding="utf-8"))
     curated = json.loads(CURATED_JSON.read_text(encoding="utf-8"))
     eval_data = json.loads(EVAL_JSON.read_text(encoding="utf-8"))
-    per_class = eval_data["groq_v2_after"]["theme"]["per_class"]
+    per_class_120b = eval_data["groq_v2_after"]["theme"]["per_class"]
+    eval_qwen = json.loads(EVAL_QWEN_JSON.read_text(encoding="utf-8")) if EVAL_QWEN_JSON.exists() else {}
+    per_class_qwen = eval_qwen.get("theme", {}).get("per_class", per_class_120b)
     groq_v2 = list(csv.DictReader(GROQ_V2_CSV.open("r", encoding="utf-8", newline=""))) if GROQ_V2_CSV.exists() else []
 
     records = dash["records"]
@@ -466,13 +470,21 @@ def main() -> None:
         corpus_hits = len(matched_ids)
         corpus_pct = round(corpus_hits / total_n * 100, 1) if total_n else 0.0
 
-        # Groq v2.0-prompt FULL-CORPUS LLM hits adjusted by measured per-class precision!
+        # Groq v2.0-prompt FULL-CORPUS LLM hits adjusted by ROW-LEVEL MODEL-MATCHED precision!
         ai_matches = [g for g in groq_v2 if g.get("theme") == tk]
         ai_hits = len(ai_matches)
         ai_n = len(groq_v2)
         ai_pct = round(ai_hits / ai_n * 100, 2) if ai_n else 0.0
-        measured_precision = float(per_class.get(tk, {}).get("precision", 0.0))
-        adj_llm_count = round(ai_hits * measured_precision, 2)
+        p_120b = float(per_class_120b.get(tk, {}).get("precision", 0.0))
+        p_qwen = float(per_class_qwen.get(tk, {}).get("precision", p_120b))
+        p_min = min(p_120b, p_qwen)
+        adj_raw = sum(
+            p_qwen if g.get("model") == "qwen/qwen3.8-27b"
+            else (p_120b if g.get("model") == "openai/gpt-oss-120b" else p_min)
+            for g in ai_matches
+        )
+        measured_precision = (adj_raw / ai_hits) if ai_hits else 0.0
+        adj_llm_count = round(adj_raw, 2)
         adj_llm_pct = round((adj_llm_count / ai_n * 100), 2) if ai_n else 0.0
 
         # Curated full-text reads (n=30)
@@ -495,9 +507,9 @@ def main() -> None:
                 "judgement_label": "Programmatic (precision-adjusted LLM count)",
                 "evidence_ids": [g["feedback_id"] for g in ai_matches[:12]],
                 "reason": (
-                    f"Full-corpus Groq v2.0-prompt raw hits={ai_hits}/{ai_n} ({ai_pct:.2f}%) × measured per-class precision "
-                    f"{measured_precision*100:.1f}% (from frozen n=20 golden set) = {adj_llm_count:.2f}/{ai_n} ({adj_llm_pct:.2f}%). "
-                    f"CAVEAT: precision P comes from n=20 (small sample); raw unadjusted count={ai_hits}."
+                    f"Full-corpus Groq v2.0-prompt raw hits={ai_hits}/{ai_n} ({ai_pct:.2f}%) × model-matched "
+                    f"precision {measured_precision*100:.1f}% (120b={p_120b*100:.1f}%, qwen={p_qwen*100:.1f}%) "
+                    f"= {adj_llm_count:.2f}/{ai_n} ({adj_llm_pct:.2f}%). Precision P comes from n=20 golden set."
                 ),
             },
         }

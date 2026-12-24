@@ -115,16 +115,27 @@ def main() -> None:
     check(len(groq_v3) == 954, f"Full-corpus groq_extracted_v3.csv has 954/954 analytical-ready records (got {len(groq_v3)})")
 
     weights = opp_out["weights"]
-    per_class = ev["groq_v2_after"]["theme"]["per_class"]
+    per_class_120b = ev["groq_v2_after"]["theme"]["per_class"]
+    ev_qwen = json.loads((ROOT / "evaluation/golden_benchmark_qwen_qwen3_8_27b.json").read_text(encoding="utf-8"))
+    per_class_qwen = ev_qwen["theme"]["per_class"]
     for opp in opp_out["opportunities"]:
         tk = opp["theme_key"]
         kw_ids = {
             r["id"] for r in dash_recs
             if tk in r.get("rule_keyword_themes", r["themes"]) and not (tk == "coordination" and r["id"] in paywall_ids)
         }
-        ai_hits = sum(1 for g in groq_v3 if g.get("theme") == tk)
-        prec = float(per_class.get(tk, {}).get("precision", 0.0))
-        adj_hits = round(ai_hits * prec, 2)
+        ai_rows = [g for g in groq_v3 if g.get("theme") == tk]
+        ai_hits = len(ai_rows)
+        p_120b = float(per_class_120b.get(tk, {}).get("precision", 0.0))
+        p_qwen = float(per_class_qwen.get(tk, {}).get("precision", p_120b))
+        p_min = min(p_120b, p_qwen)
+        adj_raw = sum(
+            p_qwen if g.get("model") == "qwen/qwen3.8-27b"
+            else (p_120b if g.get("model") == "openai/gpt-oss-120b" else p_min)
+            for g in ai_rows
+        )
+        prec = (adj_raw / ai_hits) if ai_hits else 0.0
+        adj_hits = round(adj_raw, 2)
         adj_pct = round(adj_hits / len(groq_v3) * 100, 2) if groq_v3 else 0.0
         hu_hits = sum(1 for c in curated if c["theme"] == tk)
         exp_f = freq_score_from_adjusted_llm_pct(adj_pct)

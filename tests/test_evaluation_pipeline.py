@@ -297,7 +297,7 @@ class TestCoordinationPaywallExclusion(unittest.TestCase):
         self.assertEqual(sens["unique_top_1_ids"], ["OPP1", "OPP4"])
         self.assertEqual(sens["score_perturbation_oat"]["total_tests"], 61)
         self.assertTrue(sens["score_perturbation_oat"]["top_1_changes"])
-        self.assertEqual(sens["score_perturbation_pairwise"]["total_tests"], 125)
+        self.assertEqual(sens["score_perturbation_pairwise"]["total_tests"], 120)
         self.assertTrue(sens["score_perturbation_pairwise"]["top_1_changes"])
         self.assertIn("OPP1", sens["plain_verdict"])
         self.assertEqual(opp["denominator_groq_v2"], 954)

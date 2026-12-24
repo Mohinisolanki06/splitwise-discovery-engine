@@ -3,10 +3,12 @@
 **Dataset Basis:**
 - **982 unique verbatim public records** (`Apple App Store`: 513, `Google Play`: 311, `Hacker News`: 158) after removing **107 exact cross-feed/storefront duplicates** (including 100/100 Play Store US/IN overlaps).
 - Near-duplicate audit (`Jaccard >= 0.72`): **0 remaining near-duplicates**.
-- **954 analytical-ready** records (`28` ultra-short low-info records flagged).
+- **954 analytical-ready** records (`28` ultra-short low-info records flagged) — **`954 / 954` (`100.0%`) analysed by Groq LLM (`Prompt v2.0`, `groq_extracted_v3.csv`)** across 3 models stamped per row: `qwen/qwen3.8-27b` (`590`), `openai/gpt-oss-120b` (`360`), `openai/gpt-oss-20b` (`4`). Verbatim exact quotes: **`933/954` (`97.8%`)**; 30-record random spot-check (`seed=42`): **`29/30` (`96.7%`)**.
+- **Noise vs. settlement signal (`n=954` LLM):** `paywall_limits` (`345`, `36.2%`) + `usability` (`323`, `33.9%`) = **`668/954` (`70.0%`)**. **In-scope settlement-journey themes (6 themes):** **`117/954` (`12.3%`)** (`154/954`, `16.1%` including `37` out-of-scope `payment_friction`).
 - **30 deeply analysed, verbatim-verified structured extractions** (`100%` quote fidelity).
-- **20-record frozen golden set (`golden-20-frozen-v1`, SHA-256 unchanged):** Baseline theme acc `45.0%` (macro-F1 `45.1%`) → Groq `v1.0` `50.0%` (macro-F1 `43.6%`, geo `65.0%`) → **Groq `v2.0` (`openai/gpt-oss-120b`): Theme Acc `70.0%`, Macro-P/R `75.9%`, Macro-F1 `72.2%`, Geo Acc `80.0%`, Quote Fidelity `95.0%`, binary Relevance F1 `97.0%` (NOT overall accuracy), Human Claim Audit Unsupported `0.0% (0/20)` / Partially Supported `20.0% (4/20)`**.
-- **Geography split (`v2.0-strict`, 0 discarded):** **`26/982 (2.6%)` India-confirmed**, **`76/982 (7.7%)` Global/other**, **`880/982 (89.6%)` Unknown**. *(Earlier `v1` ingestion regex counted `29/982` India markers because it matched standalone `"GPay"`/`"Google Pay"`, which operates globally; `v2.0-strict` reclassified `GP0222`, `AS0061`, and `AS0085` to `Unknown`.)*
+- **20-record frozen golden set (`golden-20-frozen-v1`, SHA-256 unchanged):** Baseline theme acc `45.0%` (macro-F1 `45.1%`) → Groq `v1.0` `50.0%` (macro-F1 `43.6%`, geo `65.0%`) → **Groq `v2.0` (`openai/gpt-oss-120b`): Theme Acc `70.0%`, Macro-P/R `75.9%`, Macro-F1 `72.2%`, Geo Acc `80.0%`, Quote Fidelity `95.0%`, binary Relevance F1 `97.0%` (NOT overall accuracy), Human Claim Audit Unsupported `0.0% (0/20)` / Partially Supported `20.0% (4/20)`**. *(Groq `v2.0` `qwen/qwen3.8-27b`, `590/954`: **Theme Acc `85.0%`, Macro-P `90.0%`, Macro-R `89.8%`, Macro-F1 `89.6%`, Geo Acc `90.0%`, Quote Fidelity `90.0%`, binary Relevance F1 `91.9%`** — see `docs/ai_evidence_log.md`.)*
+- **Co-leading opportunity ranking (`outputs/opportunity_report.csv`, `n=954`):** **`OPP4` Payment recording gaps (`4.20/5`, `#1`, `28/954`)** and **`OPP1` Trust in balance accuracy (`4.05/5`, `#2`, `17/954`)** sit in a close dead heat (`0.15` gap; flips under `3/6` weight profiles & `5/61` OAT `±1` shifts), followed by **`OPP2` Balance clarity (`3.80/5`, `#3`, `24/954`)**. Initial hypothesis **`H6` (`OPP3`: `3.65/5`, `11/954`)** is `#4` and the smallest settlement theme.
+- **Geography split (`v2.0-strict`, 0 discarded):** **`26/982 (2.6%)` India-confirmed** *(only **`3/26`** in in-scope settlement themes: `1` `payment_recording`, `1` `trust_accuracy`, `1` `expense_splitting`; `0` H6/balance clarity/coordination; `11` paywall, `8` payment_friction, `3` usability, `1` other)*, **`76/982 (7.7%)` Global/other**, **`880/982 (89.6%)` Unknown**. *(Earlier `v1` ingestion regex counted `29/982` India markers because it matched standalone `"GPay"`/`"Google Pay"`, which operates globally; `v2.0-strict` reclassified `GP0222`, `AS0061`, and `AS0085` to `Unknown`.)*
 - *Separate non-verbatim context:* 9 indexed Reddit search-synthesis notes (direct Reddit JSON=403 / RSS=429 respected, excluded from counts).
 
 > **Honesty Caveat:** Public posts over-represent vocal complaints (44.3% 1-star) and paywall anger (26.8%, 263/982; excluded from `coordination`, leaving `8/982`). Silent fast settlements leave minimal trace. Because **89.6% (`880/982`) have unknown geography** and only **2.6% (`26/982`) are India-confirmed**, this dataset **cannot reliably establish Indian user behaviour** on its own. Hypotheses below **must be validated in Part 3 India-specific primary interviews**.
@@ -69,15 +71,17 @@
 - **Direct Part 3 priority:** Ask interviewees verbatim what they *actually* send on WhatsApp — and what they leave unsaid.
 
 ### Q8. How do patterns differ across group types, group size, and amounts?
-| Segment | Observed Pattern (Where Explicitly Evidenced) | Evidence Strength |
-|---|---|---|
-| **Travel / Trips** | Finite endpoint triggers settlement; batch entry post-trip; strong Simplify Debts appreciation (`[AS0349]`, `[AS0402]`, `[AS0429]`, `[GP0067]`, `[GP0068]`). | Moderate |
-| **Flatmates / Roommates** | Ongoing monthly/weekly batching; need raw spend per member, recurring rent, & clear post-settle history (`[AS0058]`, `[AS0163]`, `[AS0303]`, `[AS0350]`, `[HN0061]`). | Moderate |
-| **Couples / Partners** | Often **intentionally** leave balances open until a threshold or skip settling inside mixed friend groups (`[AS0500]`, `[AS0242]`). | Low–Moderate (2 verbatim + Reddit notes) |
-| **Friends** | High social awkwardness around reminders; unequal consumption friction (`[AS0457]`, `[HN0113]`). | Moderate |
-| **Colleagues / Office** | Often rotate who pays next lunch rather than micro-settling (`[HN0099]`). | Low (only 1–2 direct hits!) |
-| **Group Size > 4** | Duplicate entries become an issue (`[AS0342]`) & Simplify Debts toggle becomes hard to find (`[AS0318]`). | Low |
-| **Amounts** | *Insufficient verbatim data* to quantify INR/USD thresholds cleanly (exceptions: `[AS0082]` Rs 2.7k, `[AS0246]` 41k/86k, `[AS0500]` $1k threshold). | Low — collect in Part 3 |
+| Segment | Full-Corpus LLM Count (`n=954`) | Observed Pattern (Where Explicitly Evidenced) | Evidence Strength |
+|---|---:|---|---|
+| **Travel / Trips** | **94** | Finite endpoint triggers settlement; batch entry post-trip; strong Simplify Debts appreciation (`[AS0349]`, `[AS0402]`, `[AS0429]`, `[GP0067]`, `[GP0068]`). | Moderate |
+| **Friends** | **88** | High social awkwardness around reminders; unequal consumption friction (`[AS0457]`, `[HN0113]`). | Moderate |
+| **Flatmates / Roommates** | **41** | Ongoing monthly/weekly batching; need raw spend per member, recurring rent, & clear post-settle history (`[AS0058]`, `[AS0163]`, `[AS0303]`, `[AS0350]`, `[HN0061]`). | Moderate |
+| **Couples / Partners** | **12** | Often **intentionally** leave balances open until a threshold or skip settling inside mixed friend groups (`[AS0500]`, `[AS0242]`). | Low–Moderate (verbatim + Reddit notes) |
+| **Family** | **8** | Shared household bills & occasional trips; minimal detail in public reviews. | Low |
+| **Colleagues / Office** | **4** | Often rotate who pays next lunch rather than micro-settling (`[HN0099]`). | Low (only 4/954 hits!) |
+| **Unknown segment** | **707** | Public reviewers rarely state group type (`23/26` India-confirmed records are `unknown`; `3` `friends`). | Not inferred |
+| **Group Size > 4** | — | Duplicate entries become an issue (`[AS0342]`) & Simplify Debts toggle becomes hard to find (`[AS0318]`). | Low |
+| **Amounts** | — | *Insufficient verbatim data* to quantify INR/USD thresholds cleanly (exceptions: `[AS0082]` Rs 2.7k, `[AS0246]` 41k/86k, `[AS0500]` $1k threshold). | Low — collect in Part 3 |
 
 ### Q9. What unmet needs emerge consistently across conversations?
 1. **Plain-language balance audit & reconciliation ("Why do I owe X to Person Y?")** — explaining Simplify Debts redirection, total paid vs consumed share, and per-member breakdown (`[GP0273]`, `[GP0208]`, `[AS0246]`, `[AS0265]`, `[AS0350]`). *(High controllability under project constraints!)*

@@ -7,7 +7,7 @@
 |---|---|
 | **Dataset Version** | `raw-982-cleaned-v1` (982 unique verbatim records; 107 exact dupes removed; 0 near-dupes ≥0.72) |
 | **Golden Dataset Version** | `golden-20-frozen-v1` (`evaluation/golden_set.csv`, **unchanged** — SHA-256 `1DF094E5C957E8D856EA45D683AED13BFECFB515465F6FFF5077BA28C1E8C4BC`) |
-| **Model Name / Provider** | `openai/gpt-oss-120b` (Groq API, `temperature=0.0`, JSON object mode) |
+| **Model Name / Provider** | Golden set (`n=20`): `openai/gpt-oss-120b` (`temperature=0.0`, JSON object mode). Full corpus (`n=954`): `qwen/qwen3.8-27b` (`590`, `61.8%`), `openai/gpt-oss-120b` (`360`, `37.7%`), `openai/gpt-oss-20b` (`4`, `0.4%`) — exact model stamped per row. |
 | **Prompt Version** | `v2.0` (`prompts/problem_extraction_v2.txt`; zero golden-set examples leaked) |
 | **Taxonomy Version** | `2.0` (`docs/theme_taxonomy.md` — 12 themes incl. `other` & `insufficient_evidence`, strict 3-class geography rules) |
 | **Evaluation Date** | `2026-12-22` |
@@ -29,20 +29,17 @@ Total cleaned: **982 unique verbatim** (`954 analytical-ready`, `28 ultra-short 
 
 ## 2. Before vs After Evaluation Metrics (`n=20` Untouched Frozen Golden Set)
 
-| Metric | Rule-Based Baseline | Groq `v1.0` (Before Fix) | Groq `v2.0` (After Fix) | Change (`v1` → `v2`) |
-|---|---:|---:|---:|---:|
-| **Golden Set Covered** | 20 / 20 | 20 / 20 | **20 / 20** | — |
-| **Schema Validity** | 100.0% | 100.0% | **100.0%** | — |
-| **Relevance Accuracy** | 85.0% | 85.0% | **95.0%** | **+10.0 pts** |
-| **Relevance F1 *(binary — NOT overall acc!)*** | 91.4% | 91.9% | **97.0%** (`96.97%`) | **+5.1 pts** |
-| **Theme Exact-Match Accuracy** | 45.0% | 50.0% | **70.0%** | **+20.0 pts** |
-| **Theme Macro-Precision** | 54.4% | 41.7% | **75.9%** | **+34.2 pts** |
-| **Theme Macro-Recall** | 44.4% | 48.1% | **75.9%** | **+27.8 pts** |
-| **Theme Macro-F1** | 45.1% | 43.6% | **72.2%** | **+28.6 pts** |
-| **Geography Accuracy** | 95.0%* | 65.0% | **80.0%** | **+15.0 pts** |
-| **Continuous Quote Fidelity** | n/a | 85.0% (17/20) | **95.0% (19/20)** | **+10.0 pts** |
-| **Unsupported Inference Rate (`n=20`)** | *Not evaluated* | *Not evaluated* | **0.0% (0/20)**† | Independent human review completed |
-| **Partially Supported Claims (`n=20`)** | *Not evaluated* | *Not evaluated* | **20.0% (4/20)**† | Independent human review completed |
+| **System** | **Schema Valid** | **Rel. Acc** | **Rel. F1 *(binary)*** | **Theme Acc** | **Macro-P** | **Macro-R** | **Macro-F1** | **Geo Acc** | **Quote Fid.** | **Unsupported** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Rule-Based Baseline** | 100.0% | 85.0% | 91.4% | 45.0% | 54.4% | 44.4% | 45.1% | 95.0%* | n/a | *Not evaluated* |
+| **Groq `v1.0` (`120b`, before fix)** | 100.0% | 85.0% | 91.9% | 50.0% | 41.7% | 48.1% | 43.6% | 65.0% | 85.0% (17/20) | *Not evaluated* |
+| **Groq `v2.0` (`openai/gpt-oss-120b`, 360/954)** | **100.0%** | **95.0%** | **97.0%** | **70.0%** | **75.9%** | **75.9%** | **72.2%** | **80.0%** | **95.0% (19/20)** | **0.0% (0/20)**† |
+| **Groq `v2.0` (`qwen/qwen3.8-27b`, 590/954)** | **100.0%** | 85.0% | 91.9% | **85.0%** | **90.0%** | **89.8%** | **89.6%** | **90.0%** | 90.0% (18/20) | *See note* |
+
+*`qwen/qwen3.8-27b` Golden-Set Notes ([golden_benchmark_qwen_qwen3_8_27b.json](../evaluation/golden_benchmark_qwen_qwen3_8_27b.json)):*
+- **Strengths:** `+15.0 pts` Theme Acc (`17/20` vs `14/20`), `+17.4 pts` Macro-F1 (`89.6%` vs `72.2%`), and `+10.0 pts` Geo Acc (`90.0%`: `India 5/6`, `Global/other 1/2`, `Unknown 12/12`, **`0` false positives**). Only 3 theme swaps, all on the `balance_clarity` ↔ `trust_accuracy` boundary (`GP0222`, `GP0273`, `AS0246`).
+- **Trade-offs (reported honestly):** Binary Relevance Acc/F1 dropped vs `120b` (`85.0%`/`91.9%` vs `95.0%`/`97.0%`) because `qwen` marked `GP0047`, `GP0060`, and `AS0075` `relevant=True` even though it assigned the **exact right theme** (`paywall_limits`, `paywall_limits`, `payment_friction`). Quote fidelity was `90.0%` (`18/20`; `GP0064`, `GP0067`). `qwen` also inferred `India` on `GP0067` (`"bhai saab"` Hinglish), which is looser than strict anti-language policy `v2.0` (though matching the frozen golden label).
+- *Claim-support human audit (`20/20`, `16/4/0/0`) was completed on the `openai/gpt-oss-120b` golden extractions.*
 
 > **Important:** **`96.97%` (`97.0%`) is binary *Relevance F1*, NOT overall classification accuracy.** Report **Theme Exact-Match Accuracy (`70.0%`)**, **Theme Macro-F1 (`72.2%`)**, and **Geography Accuracy (`80.0%`)** separately.
 >
@@ -104,6 +101,10 @@ Previously, `evaluate.py` hardcoded `unsupported_inference_rate = 0.0` for curat
 - **Verbatim quote exact-match rate:** **`933 / 954` (`97.8%`)** across the full corpus.
 - **Reproducible 30-record random spot-check (`seed=42`, [llm_spot_check_30.md](../evaluation/llm_spot_check_30.md)):** **`29 / 30` (`96.7%`) verbatim exact quotes** · `1 / 30` heuristic flag (`AS0360`, ellipsis in source). Manual inspection also noted one minor theme mislabel (`AS0282`: `"The app keeps on hanging and is very slow"` classified `paywall_limits` instead of `usability`).
 - **Full-corpus LLM theme totals (`n=954`):** `paywall_limits` `345` (`36.2%`) · `usability` `323` (`33.9%`) · `other` `84` (`8.8%`) · `insufficient_evidence` `48` (`5.0%`) · `payment_friction` `37` (`3.9%`, Out of Scope) · **`payment_recording` `28` (`2.9%`)** · `balance_clarity` `24` (`2.5%`) · `expense_splitting` `21` (`2.2%`) · `trust_accuracy` `17` (`1.8%`) · `coordination` `16` (`1.7%`) · `settlement_responsibility` (H6) `11` (`1.2%`).
+- **In-scope settlement subset vs. broad relevance:** `paywall_limits` + `usability` = **`668 / 954` (`70.0%`)**. The **6 in-scope settlement-journey themes** total **`117 / 954` (`12.3%`)** (`154 / 954`, `16.1%` including out-of-scope `payment_friction`).
+- **Resulting opportunity ranking (`outputs/opportunity_report.csv`, model-matched precision):** **`OPP4` Payment recording gaps (`4.20/5`, `#1`)** · **`OPP1` Trust in balance accuracy (`4.05/5`, `#2`)** · **`OPP2` Balance clarity (`3.80/5`, `#3`)** · **`OPP3` H6 / Simplify Debts (`3.65/5`, `#4`)** · **`OPP5` Coordination (`3.45/5`, `#5`)** · **`OPP6` Expense splitting (`3.40/5`, `#6`)** · **`OPP7` Native UPI (`2.85/5`, `#7`, Out of Scope)**. `OPP4` and `OPP1` sit in a virtual dead heat (`0.15` gap; Part 3 interviews must break the tie).
+- **Per-model golden validation resolved:** Both dominant models are now benchmarked on the untouched frozen `n=20` golden set (`qwen/qwen3.8-27b`: **`85.0%` Theme Acc / `89.6%` Macro-F1 / `90.0%` Geo Acc**; `openai/gpt-oss-120b`: **`70.0%` Theme Acc / `72.2%` Macro-F1 / `80.0%` Geo Acc**). `openai/gpt-oss-20b` (`4/954 = 0.4%`) uses conservative `min(P_120b, P_qwen)` fallback.
+- **India-confirmed (`n=26`) in-scope settlement subset:** Only **`3 / 26`** India-confirmed records fall in in-scope settlement themes (`1` `payment_recording`, `1` `trust_accuracy`, `1` `expense_splitting`; `0` H6/balance clarity/coordination; `11` paywall, `8` payment_friction, `3` usability, `1` other). `23/26` have `user_segment=unknown` (`3` `friends`).
 
 ---
 

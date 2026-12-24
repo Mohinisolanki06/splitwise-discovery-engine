@@ -82,6 +82,24 @@ export default function OverviewPage() {
   const oneStarPct = ratedCount ? ((ratingChart[0].count / ratedCount) * 100).toFixed(1) : "0";
   const fiveStarPct = ratedCount ? ((ratingChart[4].count / ratedCount) * 100).toFixed(1) : "0";
 
+  const IN_SCOPE_SETTLEMENT = new Set([
+    "payment_recording",
+    "trust_accuracy",
+    "settlement_responsibility",
+    "balance_clarity",
+    "coordination",
+    "expense_splitting",
+  ]);
+  const llmRecords = records.filter((r) => r.classification_source === "groq_llm_v2_prompt");
+  const llmCount = llmRecords.length || totals.total_records;
+  const inScopeCount = llmRecords.filter((r) => IN_SCOPE_SETTLEMENT.has(r.primary_theme)).length;
+  const noiseCount = llmRecords.filter(
+    (r) => r.primary_theme === "paywall_limits" || r.primary_theme === "usability"
+  ).length;
+  const indiaInScopeCount = llmRecords.filter(
+    (r) => r.country === "India" && IN_SCOPE_SETTLEMENT.has(r.primary_theme)
+  ).length;
+
   return (
     <div className="space-y-6">
       {/* Objective banner */}
@@ -128,16 +146,16 @@ export default function OverviewPage() {
           accent="teal"
         />
         <StatCard
-          label="Settlement-Relevant Subset"
-          value={totals.relevant}
-          subtext={`${((totals.relevant / totals.total_records) * 100).toFixed(1)}% of total (Groq v2.0-prompt LLM, 954/954 analytical-ready)`}
+          label="In-Scope Settlement Issues"
+          value={inScopeCount}
+          subtext={`${((inScopeCount / llmCount) * 100).toFixed(1)}% of ${llmCount} LLM · ${totals.relevant} broad relevant · ${noiseCount} paywall/usability`}
           icon={<Target className="h-4 w-4" />}
           accent="blue"
         />
         <StatCard
           label="Explicit India Signals"
           value={totals.geo_india}
-          subtext={`${totals.storefront_in} came from storefront=in (unverified location)`}
+          subtext={`${indiaInScopeCount} in-scope settlement · ${totals.geo_unknown} unknown geo (strict v2.0)`}
           icon={<Globe2 className="h-4 w-4" />}
           accent="blue"
         />
