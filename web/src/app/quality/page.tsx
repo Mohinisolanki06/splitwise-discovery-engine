@@ -14,6 +14,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import validatedEvidence from "@/data/validated_evidence.json";
+import qwenEval from "@/data/golden_benchmark_qwen_qwen3_8_27b.json";
 import {
   PROMPT_A_CLASSIFICATION,
   PROMPT_B_SYNTHESIS,
@@ -282,10 +283,10 @@ export default function QualityPage() {
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">
           <span><strong>Dataset:</strong> <code>{evaluation.dataset_version}</code></span>
           <span><strong>Golden Set:</strong> <code>{evaluation.golden_set_version}</code> ({evaluation.golden_set_size} frozen)</span>
-          <span><strong>Model:</strong> <code>{v2Eval?.model || "openai/gpt-oss-120b"}</code></span>
+          <span><strong>Models (n=954):</strong> <code>qwen/qwen3.8-27b</code> (590) · <code>openai/gpt-oss-120b</code> (360) · <code>openai/gpt-oss-20b</code> (4)</span>
           <span><strong>Prompt:</strong> <code>{evaluation.prompt_version}</code></span>
           <span><strong>Taxonomy:</strong> <code>v{evaluation.taxonomy_version}</code></span>
-          <span><strong>Date:</strong> {evaluation.evaluation_date}</span>
+          <span><strong>Dates:</strong> {evaluation.evaluation_date} / 2026-12-24 (qwen)</span>
         </div>
         <div className="flex flex-wrap gap-1.5 text-[10px] font-semibold">
           <span className="rounded-full bg-teal-50 px-2 py-0.5 text-teal-800 ring-1 ring-teal-200">Measured</span>
@@ -470,23 +471,24 @@ export default function QualityPage() {
                   <tr>
                     <th className="px-4 py-2.5">Metric (n=20 Frozen Golden Set)</th>
                     <th className="px-3 py-2.5 text-right">Rule Baseline</th>
-                    <th className="px-3 py-2.5 text-right">Groq v1 (Before)</th>
-                    <th className="px-3 py-2.5 text-right">Groq v2 (After)</th>
-                    <th className="px-3 py-2.5 text-right">Delta (v1→v2)</th>
+                    <th className="px-3 py-2.5 text-right">Groq v1 (120b)</th>
+                    <th className="px-3 py-2.5 text-right">Groq v2 (120b · 360/954)</th>
+                    <th className="px-3 py-2.5 text-right">Groq v2 (qwen · 590/954)</th>
+                    <th className="px-3 py-2.5 text-right">Delta (v1→v2 120b)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {[
-                    ["Relevance Accuracy (binary)", baseEval.relevance.accuracy, v1Eval.relevance.accuracy, v2Eval.relevance.accuracy],
-                    ["Relevance F1 (binary — NOT overall acc)", baseEval.relevance.f1, v1Eval.relevance.f1, v2Eval.relevance.f1],
-                    ["Theme Exact-Match Accuracy", baseEval.theme.exact_match_accuracy, v1Eval.theme.exact_match_accuracy, v2Eval.theme.exact_match_accuracy],
-                    ["Theme Macro-Precision", baseEval.theme.macro_precision, v1Eval.theme.macro_precision, v2Eval.theme.macro_precision],
-                    ["Theme Macro-Recall", baseEval.theme.macro_recall, v1Eval.theme.macro_recall, v2Eval.theme.macro_recall],
-                    ["Theme Macro-F1", baseEval.theme.macro_f1, v1Eval.theme.macro_f1, v2Eval.theme.macro_f1],
-                    ["Geography Accuracy", baseEval.geography_exact_match_accuracy, v1Eval.geography_exact_match_accuracy, v2Eval.geography_exact_match_accuracy],
-                    ["Continuous Quote Fidelity", null, v1Eval.quote_exact_fidelity_rate, v2Eval.quote_exact_fidelity_rate],
-                    ["Schema Validity", baseEval.schema_validity_rate, v1Eval.schema_validity_rate, v2Eval.schema_validity_rate],
-                  ].map(([name, b, v1, v2]) => {
+                    ["Relevance Accuracy (binary)", baseEval.relevance.accuracy, v1Eval.relevance.accuracy, v2Eval.relevance.accuracy, qwenEval.relevance.accuracy],
+                    ["Relevance F1 (binary — NOT overall acc)", baseEval.relevance.f1, v1Eval.relevance.f1, v2Eval.relevance.f1, qwenEval.relevance.f1],
+                    ["Theme Exact-Match Accuracy", baseEval.theme.exact_match_accuracy, v1Eval.theme.exact_match_accuracy, v2Eval.theme.exact_match_accuracy, qwenEval.theme.exact_match_accuracy],
+                    ["Theme Macro-Precision", baseEval.theme.macro_precision, v1Eval.theme.macro_precision, v2Eval.theme.macro_precision, qwenEval.theme.macro_precision],
+                    ["Theme Macro-Recall", baseEval.theme.macro_recall, v1Eval.theme.macro_recall, v2Eval.theme.macro_recall, qwenEval.theme.macro_recall],
+                    ["Theme Macro-F1", baseEval.theme.macro_f1, v1Eval.theme.macro_f1, v2Eval.theme.macro_f1, qwenEval.theme.macro_f1],
+                    ["Geography Accuracy", baseEval.geography_exact_match_accuracy, v1Eval.geography_exact_match_accuracy, v2Eval.geography_exact_match_accuracy, qwenEval.geography_exact_match_accuracy],
+                    ["Continuous Quote Fidelity", null, v1Eval.quote_exact_fidelity_rate, v2Eval.quote_exact_fidelity_rate, qwenEval.quote_exact_fidelity_rate],
+                    ["Schema Validity", baseEval.schema_validity_rate, v1Eval.schema_validity_rate, v2Eval.schema_validity_rate, qwenEval.schema_validity_rate],
+                  ].map(([name, b, v1, v2, qv]) => {
                     const delta =
                       typeof v1 === "number" && typeof v2 === "number"
                         ? ((v2 - v1) * 100).toFixed(1)
@@ -503,6 +505,9 @@ export default function QualityPage() {
                         <td className="px-3 py-2.5 text-right font-mono font-bold text-brand-700">
                           {pct(v2 as number)}
                         </td>
+                        <td className="px-3 py-2.5 text-right font-mono font-bold text-blue-700">
+                          {pct(qv as number)}
+                        </td>
                         <td className="px-3 py-2.5 text-right font-mono font-semibold text-teal-700">
                           {delta === null ? "—" : Number(delta) > 0 ? `+${delta} pts` : `${delta} pts`}
                         </td>
@@ -518,6 +523,7 @@ export default function QualityPage() {
                         ? "Not evaluated"
                         : `${(liveClaimMetrics.unsupportedRate! * 100).toFixed(1)}%`}
                     </td>
+                    <td className="px-3 py-2.5 text-right text-[11px] text-amber-800">120b audited</td>
                     <td className="px-3 py-2.5 text-right text-[11px] text-amber-800">
                       {liveClaimMetrics.total === 0
                         ? "Pending review"
@@ -533,6 +539,7 @@ export default function QualityPage() {
                         ? "Not evaluated"
                         : `${(liveClaimMetrics.partialRate! * 100).toFixed(1)}%`}
                     </td>
+                    <td className="px-3 py-2.5 text-right text-[11px] text-amber-800">120b audited</td>
                     <td className="px-3 py-2.5 text-right text-[11px] text-amber-800">
                       {liveClaimMetrics.total === 0
                         ? "Pending review"
@@ -547,10 +554,10 @@ export default function QualityPage() {
               {/* Geography 3x3 Confusion Matrix */}
               <div className="rounded-xl border border-slate-200 p-4">
                 <h3 className="text-xs font-semibold text-slate-900">
-                  Geography Confusion Matrix — Groq v2 (rows=Human, cols=Predicted)
+                  Geography Confusion Matrix — Groq v2 120b (rows=Human, cols=Predicted)
                 </h3>
                 <p className="mt-0.5 text-[11px] text-slate-500">
-                  0 false positives: Unknown reviews were never falsely assigned to India or Global/other.
+                  0 false positives on both models. <code>qwen/qwen3.8-27b</code> (90.0%): India <strong>5/6</strong> (1 Unknown) · Global/other <strong>1/2</strong> (1 Unknown) · Unknown <strong>12/12</strong>.
                 </p>
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full border-collapse text-center text-xs">

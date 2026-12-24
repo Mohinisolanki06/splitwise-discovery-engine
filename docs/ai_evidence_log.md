@@ -10,7 +10,7 @@
 | **Model Name / Provider** | Golden set (`n=20`): `openai/gpt-oss-120b` (`temperature=0.0`, JSON object mode). Full corpus (`n=954`): `qwen/qwen3.8-27b` (`590`, `61.8%`), `openai/gpt-oss-120b` (`360`, `37.7%`), `openai/gpt-oss-20b` (`4`, `0.4%`) — exact model stamped per row. |
 | **Prompt Version** | `v2.0` (`prompts/problem_extraction_v2.txt`; zero golden-set examples leaked) |
 | **Taxonomy Version** | `2.0` (`docs/theme_taxonomy.md` — 12 themes incl. `other` & `insufficient_evidence`, strict 3-class geography rules) |
-| **Evaluation Date** | `2026-12-22` |
+| **Evaluation Date** | `2026-12-22` (`openai/gpt-oss-120b` golden set & human claim audit) / `2026-12-24` (`qwen/qwen3.8-27b` golden benchmark) |
 
 ---
 
@@ -47,14 +47,24 @@ Total cleaned: **982 unique verbatim** (`954 analytical-ready`, `28 ultra-short 
 
 *\*Note: Baseline regex achieved 95% against the original golden set partly because `GP0222` (`"gpay"`) matched the old regex. Taxonomy `v2.0` intentionally tightened geography to prevent false positives from ambiguous global apps or language alone — trading recall for strict trustworthiness.*
 
-### Geography `3×3` Confusion Matrix — Groq `v2.0` (`rows=Human, cols=Predicted`)
+### Geography `3×3` Confusion Matrix — Both Dominant Models (`rows=Human, cols=Predicted`)
+**`openai/gpt-oss-120b` (`80.0%`, `360/954` corpus)**
+
 | Actual \ Predicted | India | Global/other | Unknown |
 |---|---:|---:|---:|
 | **India** | **3** | 0 | 3 |
 | **Global/other** | 0 | **1** | 1 |
 | **Unknown** | 0 | 0 | **12** |
 
-*Zero false-positive geographic attributions (`0` Unknown mislabelled as India or Global/other).*
+**`qwen/qwen3.8-27b` (`90.0%`, `590/954` corpus)**
+
+| Actual \ Predicted | India | Global/other | Unknown |
+|---|---:|---:|---:|
+| **India** | **5** | 0 | 1 |
+| **Global/other** | 0 | **1** | 1 |
+| **Unknown** | 0 | 0 | **12** |
+
+*Both models achieved **zero false-positive** geographic attributions (`0` Unknown mislabelled as India or Global/other).*
 
 ---
 

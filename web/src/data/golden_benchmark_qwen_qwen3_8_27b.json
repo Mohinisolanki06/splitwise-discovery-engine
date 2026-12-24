@@ -1,0 +1,100 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "prompt_version": "v2.0",
+  "golden_set_covered": 20,
+  "golden_set_total": 20,
+  "schema_validity_rate": 1.0,
+  "relevance": {
+    "n": 20,
+    "tp": 17,
+    "fp": 3,
+    "fn": 0,
+    "tn": 0,
+    "accuracy": 0.85,
+    "precision": 0.85,
+    "recall": 1.0,
+    "f1": 0.9189
+  },
+  "theme": {
+    "exact_match_accuracy": 0.85,
+    "macro_precision": 0.9,
+    "macro_recall": 0.8981,
+    "macro_f1": 0.8963,
+    "per_class": {
+      "balance_clarity": {
+        "support": 3,
+        "precision": 0.5,
+        "recall": 0.3333,
+        "f1": 0.4
+      },
+      "coordination": {
+        "support": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "expense_splitting": {
+        "support": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "payment_friction": {
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "payment_recording": {
+        "support": 3,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "paywall_limits": {
+        "support": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "settlement_responsibility": {
+        "support": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "trust_accuracy": {
+        "support": 4,
+        "precision": 0.6,
+        "recall": 0.75,
+        "f1": 0.6667
+      },
+      "usability": {
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    }
+  },
+  "geography_exact_match_accuracy": 0.9,
+  "geography_confusion_matrix": {
+    "India": {
+      "India": 5,
+      "Global/other": 0,
+      "Unknown": 1
+    },
+    "Global/other": {
+      "India": 0,
+      "Global/other": 1,
+      "Unknown": 1
+    },
+    "Unknown": {
+      "India": 0,
+      "Global/other": 0,
+      "Unknown": 12
+    }
+  },
+  "quote_exact_fidelity_rate": 0.9,
+  "quote_exact_count": 18
+}
